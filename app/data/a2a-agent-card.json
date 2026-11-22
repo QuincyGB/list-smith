@@ -11,7 +11,7 @@
   "defaultOutputModes": [
     "application/json"
   ],
-  "description": "Listing grades and repairs for x402 services. /v1/grade ($0.10) itemizes what is broken in a route's Bazaar discovery metadata — hollow schemas, failed SDK validation, over-500-char descriptions, wrong asset addresses. /v1/fix ($0.50) returns a repaired, validator-passed discovery package inferred from one real sample output. Use this when you operate an x402 route and need it discoverable, valid, and honestly described.",
+  "description": "Listing grades and repairs for x402 services. /v1/grade ($0.03) itemizes what is broken in a route's Bazaar discovery metadata — hollow schemas, failed SDK validation, over-500-char descriptions, wrong asset addresses. /v1/fix ($0.10) returns a repaired, validator-passed discovery package inferred from one real sample output. Use this when you operate an x402 route and need it discoverable, valid, and honestly described.",
   "discovery_bundle": "https://list-smith-production.up.railway.app/.well-known/verdict-row.json",
   "documentationUrl": "https://list-smith-production.up.railway.app/llms.txt",
   "name": "ListSmith",
@@ -69,7 +69,7 @@
       "url": "https://list-smith-production.up.railway.app/v1/grade"
     },
     {
-      "description": "Repair one x402 route's discovery metadata: a Bazaar extension with a full output schema inferred from your sample, a sub-500-char description with a use-when sentence, OpenAPI and well-known snippets, and paste-in instructions. Send mode 'compact' for the repaired fields only (description, extension info, changes) in a smaller response. Ships only if it passes both x402 SDK validators. Use this when your listing is hollow, invalid, or invisible.",
+      "description": "Repair one x402 route's discovery metadata: a Bazaar extension with a full output schema inferred from your sample, a sub-500-char description with a use-when sentence, OpenAPI and well-known snippets, and paste-in snippets. Send mode 'compact' for the repaired fields only (description, extension info, changes) in a smaller response. Ships only if it passes both x402 SDK validators. Use this when your listing is hollow, invalid, or invisible.",
       "id": "v1-fix",
       "inputModes": [
         "application/json"
