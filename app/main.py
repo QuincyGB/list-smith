@@ -54,7 +54,7 @@ from .discovery import (
     x402_manifest,
 )
 from . import samples as samples_svc
-from .openapi_examples import add_worked_examples
+from .openapi_examples import add_payment_info, add_worked_examples
 from . import nudge as nudge_svc
 from .fixer import run_fix
 from .grader import run_grade
@@ -170,6 +170,35 @@ def _openapi_with_ownership_proofs():
         return app.openapi_schema
     schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
     add_worked_examples(schema)
+    # AgentCash canonical discovery (W8 spec 3b): paid operations carry
+    # x-payment-info + a declared 402 response, derived from settings --
+    # the same prices / network / payTo the route configs above charge.
+    add_payment_info(
+        schema,
+        {
+            path: {
+                "amount": price.strip().lstrip("$"),
+                "protocols": [
+                    {"x402": {"scheme": "exact", "network": settings.network, "payTo": settings.pay_to}}
+                ],
+            }
+            for path, price in (
+                ("/v1/grade", settings.grade_price_usdc),
+                ("/v1/fix", settings.fix_price_usdc),
+            )
+        },
+        guidance=(
+            f"{settings.service_name} sells pay-per-call listing-metadata grading "
+            f"and repair over the x402 protocol (v2, exact scheme, USDC on "
+            f"{settings.network}, payTo {settings.pay_to}). Paid operations are "
+            "marked with x-payment-info; call one without payment to receive "
+            "the HTTP 402 challenge, pay it with any x402 v2 client, and retry "
+            "with the payment proof -- no account or API key. Prices in "
+            "x-payment-info are decimal USD and match the live 402 challenge. "
+            "Free discovery: GET /.well-known/x402, /quote and /health. "
+            "Contact: patrol@verdictrow.com."
+        ),
+    )
     schema["x-discovery"] = {"ownershipProofs": OWNERSHIP_PROOFS}
     schema["x-agentcash-provenance"] = {"ownershipProofs": OWNERSHIP_PROOFS}
     app.openapi_schema = schema
