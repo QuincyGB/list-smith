@@ -541,6 +541,7 @@ async def x402_middleware(request: Request, call_next):
                 response,
                 service=settings.service_name,
                 price_units=PRICE_UNITS,
+                facilitator=delivery_ledger_svc.facilitator_label(settings),
                 credential=("fleet-pass", pass_id),
                 debit_id=debit,
             )
@@ -563,6 +564,7 @@ async def x402_middleware(request: Request, call_next):
         response,
         service=settings.service_name,
         price_units=PRICE_UNITS,
+        facilitator=delivery_ledger_svc.facilitator_label(settings),
     )
     return response
 
