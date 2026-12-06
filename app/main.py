@@ -48,6 +48,7 @@ from .discovery import (
     OWNERSHIP_PROOFS,
     agent_card,
     fix_extension,
+    fleet_pass_extension,
     grade_extension,
     llms_txt,
     skill_md,
@@ -140,7 +141,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,  # ≤32 chars, forwarded to Bazaar
         tags=_TAGS,
-        extensions={"bazaar": grade_extension()},
+        extensions={
+            "bazaar": grade_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.grade_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.grade_price_usdc,
+            ),
+        },
     ),
     "POST /v1/fix": RouteConfig(
         accepts=[
@@ -155,7 +162,13 @@ routes = {
         mime_type="application/json",
         service_name=settings.service_name,
         tags=_TAGS,
-        extensions={"bazaar": fix_extension()},
+        extensions={
+            "bazaar": fix_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.fix_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.fix_price_usdc,
+            ),
+        },
     ),
 }
 
