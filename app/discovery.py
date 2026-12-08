@@ -796,6 +796,7 @@ def agent_card(settings: Settings, base_url: str) -> dict:
         services.append(entry)
     return {
         "protocolVersion": "0.3.0",
+        "agentGalaxySlug": "list-smith",
         "name": CARD_NAME,
         "description": manifest["description"],
         "url": base_url,
