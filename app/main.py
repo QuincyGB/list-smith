@@ -129,6 +129,7 @@ _TAGS = ["x402", "bazaar", "discovery", "validation", "schema", "agents"]
 
 routes = {
     "POST /v1/grade": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/grade",
         accepts=[
             PaymentOption(
                 scheme="exact",
@@ -139,7 +140,7 @@ routes = {
         ],
         description=GRADE_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,  # ≤32 chars, forwarded to Bazaar
+        service_name=settings.display_name,  # ≤32 chars, forwarded to Bazaar
         tags=_TAGS,
         extensions={
             "bazaar": grade_extension(),
@@ -150,6 +151,7 @@ routes = {
         },
     ),
     "POST /v1/fix": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/fix",
         accepts=[
             PaymentOption(
                 scheme="exact",
@@ -160,7 +162,7 @@ routes = {
         ],
         description=FIX_DESCRIPTION,
         mime_type="application/json",
-        service_name=settings.service_name,
+        service_name=settings.display_name,
         tags=_TAGS,
         extensions={
             "bazaar": fix_extension(),
@@ -746,7 +748,7 @@ async def landing(request: Request):
     # (AgentBazaar, observed 2026-12-06; see app/a2a.py).
     accept = request.headers.get("accept", "")
     if "text/html" not in accept:
-        card = agent_card(settings, _public_base(request))
+        card = agent_card(settings, settings.canonical_base_url)
         return JSONResponse({
             "name": card["name"],
             "description": card["description"],
@@ -769,7 +771,7 @@ async def _a2a_dispatch(request: Request):
         return Response(status_code=405)
     if not isinstance(payload, dict) or "method" not in payload:
         return Response(status_code=405)
-    card = agent_card(settings, _public_base(request))
+    card = agent_card(settings, settings.canonical_base_url)
     method = payload.get("method") or ""
     if method in ("message/send", "SendMessage", "message/stream",
                   "SendStreamingMessage"):
@@ -823,7 +825,7 @@ async def quote():
 
 @app.get("/.well-known/x402")
 async def well_known(request: Request):
-    return JSONResponse(x402_manifest(settings, _public_base(request)))
+    return JSONResponse(x402_manifest(settings, settings.canonical_base_url))
 
 
 @app.get("/.well-known/402index-verify.txt", response_class=PlainTextResponse)
@@ -840,7 +842,7 @@ async def aipaygen_verify():
 
 @app.get("/.well-known/agent-card.json")
 async def agent_card_document(request: Request):
-    return JSONResponse(agent_card(settings, _public_base(request)))
+    return JSONResponse(agent_card(settings, settings.canonical_base_url))
 
 
 @app.get("/.well-known/stability-manifest.json")
