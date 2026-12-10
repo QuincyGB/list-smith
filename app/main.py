@@ -125,7 +125,9 @@ FIX_DESCRIPTION = (
     "invisible in the Bazaar."
 )
 
-_TAGS = ["x402", "bazaar", "discovery", "validation", "schema", "agents"]
+# Task-word tags, at most five: CDP was observed keeping only the first five.
+_GRADE_TAGS = ["x402-listing-grade", "discovery-validation", "schema-quality", "bazaar"]
+_FIX_TAGS = ["x402-listing-repair", "schema-fix", "discovery-repair", "bazaar"]
 
 routes = {
     "POST /v1/grade": RouteConfig(
@@ -141,7 +143,7 @@ routes = {
         description=GRADE_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,  # ≤32 chars, forwarded to Bazaar
-        tags=_TAGS,
+        tags=_GRADE_TAGS,
         extensions={
             "bazaar": grade_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -163,7 +165,7 @@ routes = {
         description=FIX_DESCRIPTION,
         mime_type="application/json",
         service_name=settings.display_name,
-        tags=_TAGS,
+        tags=_FIX_TAGS,
         extensions={
             "bazaar": fix_extension(),
             "fleet-pass": fleet_pass_extension(
@@ -837,7 +839,7 @@ async def index402_verify():
 @app.get("/.well-known/aipaygen-x402.txt", response_class=PlainTextResponse)
 async def aipaygen_verify():
     # AIPayGen domain-ownership verification: serves the payTo wallet address.
-    return "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181"
+    return settings.pay_to
 
 
 @app.get("/.well-known/agent-card.json")

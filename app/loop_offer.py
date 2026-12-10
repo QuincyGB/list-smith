@@ -234,6 +234,14 @@ def loop_offer(payer: dict | None = None, route: str | None = None) -> dict:
             },
         ],
     }
+    # Completed-workflow next call (sub-$5, stop rule included):
+    # grade -> fix only when defects were found; fix -> one regrade.
+    if route == "/v1/grade":
+        block["next_call"] = {"route": "/v1/fix", "method": "POST", "price_usd": 0.10,
+            "when": "only if this grade found defects and you have one real sample output; a clean grade needs no fix"}
+    elif route == "/v1/fix":
+        block["next_call"] = {"route": "/v1/grade", "method": "POST", "price_usd": 0.03,
+            "when": "after publishing the repaired metadata, regrade once to verify; then monitor drift with the recheck pack below"}
     if payer is not None:
         block["returning_payer"] = _returning_payer_block(payer, route)
     return block

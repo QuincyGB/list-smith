@@ -642,7 +642,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                     "only — no repaired content. Use this when you want "
                     "to know what is broken before paying for the fix."
                 ),
-                "tags": ["x402", "bazaar", "grading", "validation", "discovery", "agents", "manifest", "preflight", "listing-grade"],
+                "tags": ["x402-listing-grade", "discovery-validation", "schema-quality", "bazaar"],
                 "accepts": accepts(settings.grade_price_usdc),
                 "inputSchema": {**GRADE_INPUT_SCHEMA, "example": GRADE_INPUT_EXAMPLE},
                 "outputSchema": {**GRADE_OUTPUT_SCHEMA, "example": GRADE_OUTPUT_EXAMPLE},
@@ -656,7 +656,7 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                 "description": (
                     "Repair one x402 route's discovery metadata: a Bazaar extension with a full output schema inferred from your sample, a sub-500-char description with a use-when sentence, OpenAPI and well-known snippets, and paste-in snippets. Send mode 'compact' for the repaired fields only (description, extension info, changes) in a smaller response. Ships only if it passes both x402 SDK validators. Use this when your listing is hollow, invalid, or invisible."
                 ),
-                "tags": ["x402", "bazaar", "repair", "schema", "discovery", "agents", "manifest", "listing-repair", "schema-fix"],
+                "tags": ["x402-listing-repair", "schema-fix", "discovery-repair", "bazaar"],
                 "accepts": accepts(settings.fix_price_usdc),
                 "inputSchema": {**FIX_INPUT_SCHEMA, "example": FIX_COMPACT_INPUT_EXAMPLE},
                 "outputSchema": {**FIX_OUTPUT_SCHEMA, "example": FIX_COMPACT_OUTPUT_EXAMPLE},
