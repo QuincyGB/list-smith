@@ -3,9 +3,9 @@
   "change_policy": {
     "statement": "Prices and output schemas recorded here change only under a new signed manifest version, published before or with the change taking effect; changes are also announced in the fleet's public change record as they land. A served route whose price or schema fingerprint disagrees with the latest signed manifest is a defect — report it to patrol@verdictrow.com."
   },
-  "issued_at": "2026-12-06T04:48:17Z",
+  "issued_at": "2026-12-10T18:19:03Z",
   "manifest": "verdict-row-stability/v1",
-  "pay_to": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+  "pay_to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
   "routes": [
     {
       "accepts": [
@@ -14,12 +14,12 @@
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "maxTimeoutSeconds": 300,
           "network": "eip155:8453",
-          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "payTo": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
           "scheme": "exact"
         }
       ],
       "method": "POST",
-      "resource": "https://list-smith-production.up.railway.app/v1/grade",
+      "resource": "https://list-smith.verdictrow.com/v1/grade",
       "schema_fingerprint": "sha256:bca7002b77f3e2641c4e68c8928561d3acdf05e53f33aa911429ac7acf0a04b0"
     },
     {
@@ -29,23 +29,23 @@
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "maxTimeoutSeconds": 300,
           "network": "eip155:8453",
-          "payTo": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "payTo": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
           "scheme": "exact"
         }
       ],
       "method": "POST",
-      "resource": "https://list-smith-production.up.railway.app/v1/fix",
+      "resource": "https://list-smith.verdictrow.com/v1/fix",
       "schema_fingerprint": "sha256:e4959ae45c8a236bd98e9837a9456b99a8cba1df10cd008f17c04d434b4907d4"
     },
     {
       "accepts": null,
       "method": "GET",
-      "resource": "https://list-smith-production.up.railway.app/quote",
+      "resource": "https://list-smith.verdictrow.com/quote",
       "schema_fingerprint": "sha256:06334c74179fe04003e14ffd129c8518b8c3380bfea5e3d1308f4f4888c8f6e2"
     }
   ],
-  "signature": "0x0f3561ca04ce09f61cc74074528e70b1cee485f8e4818c0483cb301385093a670e95327cc636fc383534db9fd8baf40d114f7df50f7c1572a2aa665db6d568291c",
+  "signature": "0xaef14d2f0243bc7c5afe1d6a8c0666b43a52987ece0c43ddf872791db66dbe0c26ed41ffb373806de5570712309faed7ee4d9382c22264da0a9695bb8a665b621b",
   "signer": "0xa4f183a6799F0310FcCC545B07F2DcC960223de2",
   "stall": "list-smith",
-  "version": "2026-12-06.1"
+  "version": "2026-12-10.1"
 }

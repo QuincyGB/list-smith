@@ -30,7 +30,11 @@ USDC_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 # publish-and-verify: the proofs must stay published permanently — removing
 # them un-verifies the x402scan listing. DO NOT REMOVE.
 OWNERSHIP_PROOFS = [
-    "0x2108d014fb7fe1d2309336443fd3d3b154ef1bff31320ea347f11fa816d49fb01c4809bd8dd7dbe3513772ca2578e0e753c3de3b8ad4341f84b94499fc202b8e1b"
+    "0x2108d014fb7fe1d2309336443fd3d3b154ef1bff31320ea347f11fa816d49fb01c4809bd8dd7dbe3513772ca2578e0e753c3de3b8ad4341f84b94499fc202b8e1b",
+    # ops payTo, EIP-191 bare origin https://list-smith-production.up.railway.app (2026-12-10, appended)
+    "0x6004c239f369ad8b4e1c2ba836f39faf4bd668ca6f2f142380d7801b3c85cd8e391337d64c63e08702beeb077c435c0e021f042c11ce2b1013e0fd44276420341c",
+    # ops payTo, EIP-191 bare origin https://list-smith.verdictrow.com (2026-12-10, appended)
+    "0x00b0d6391dd099d8b51762089307b96b27d4a0a0662bc596408bffb506ba817217e6966536376b66034723de958f2500eabd2836293d0da6fe6b6c90f462efa31b",
 ]
 
 

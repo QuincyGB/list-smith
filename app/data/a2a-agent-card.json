@@ -31,12 +31,12 @@
   "services": [
     {
       "amount": "30000",
-      "endpoint": "https://list-smith-production.up.railway.app/v1/grade",
+      "endpoint": "https://list-smith.verdictrow.com/v1/grade",
       "name": "/v1/grade"
     },
     {
       "amount": "100000",
-      "endpoint": "https://list-smith-production.up.railway.app/v1/fix",
+      "endpoint": "https://list-smith.verdictrow.com/v1/fix",
       "name": "/v1/fix"
     }
   ],
@@ -63,17 +63,12 @@
         "usd": "0.03"
       },
       "tags": [
-        "x402",
-        "bazaar",
-        "grading",
-        "validation",
-        "discovery",
-        "agents",
-        "manifest",
-        "preflight",
-        "listing-grade"
+        "x402-listing-grade",
+        "discovery-validation",
+        "schema-quality",
+        "bazaar"
       ],
-      "url": "https://list-smith-production.up.railway.app/v1/grade"
+      "url": "https://list-smith.verdictrow.com/v1/grade"
     },
     {
       "description": "Repair one x402 route's discovery metadata: a Bazaar extension with a full output schema inferred from your sample, a sub-500-char description with a use-when sentence, OpenAPI and well-known snippets, and paste-in snippets. Send mode 'compact' for the repaired fields only (description, extension info, changes) in a smaller response. Ships only if it passes both x402 SDK validators. Use this when your listing is hollow, invalid, or invisible.",
@@ -97,17 +92,12 @@
         "usd": "0.1"
       },
       "tags": [
-        "x402",
-        "bazaar",
-        "repair",
-        "schema",
-        "discovery",
-        "agents",
-        "manifest",
-        "listing-repair",
-        "schema-fix"
+        "x402-listing-repair",
+        "schema-fix",
+        "discovery-repair",
+        "bazaar"
       ],
-      "url": "https://list-smith-production.up.railway.app/v1/fix"
+      "url": "https://list-smith.verdictrow.com/v1/fix"
     }
   ],
   "url": "https://list-smith-production.up.railway.app",
