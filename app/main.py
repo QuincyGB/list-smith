@@ -110,19 +110,19 @@ GRADE_DESCRIPTION = (
     "schemas, over-500-char descriptions, wrong asset addresses, failed "
     "validation), and a 0-100 grade. Use this when you operate an x402 "
     "route and want to know exactly what is broken before paying for "
-    "the repair."
+    "the repair. Handler errors unsettled."
 )
 
 FIX_DESCRIPTION = (
     "Repair one x402 route's Bazaar discovery metadata. Send a "
     "resource URL and one real sample; get the defect report plus "
-    "a package that ships only after passing both x402 SDK "
+    "a package passing both x402 SDK "
     "validators: full output schema inferred from the sample, a "
     "sub-500-char description with a use-when sentence, OpenAPI "
     "and well-known snippets, instructions. Mode 'compact' returns "
     "the repaired fields only (description, extension info, "
     "changes). Use this when your listing is hollow, invalid, or "
-    "invisible in the Bazaar."
+    "invisible in the Bazaar. Handler errors unsettled."
 )
 
 # Task-word tags, at most five: CDP was observed keeping only the first five.
