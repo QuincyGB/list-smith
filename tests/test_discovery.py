@@ -20,6 +20,7 @@ import app.main as main
 from app.config import Settings, load_settings
 from app.discovery import (
     FIX_COMPACT_INPUT_EXAMPLE,
+    FIX_CHALLENGE_OUTPUT_SCHEMA,
     FIX_COMPACT_OUTPUT_EXAMPLE,
     FIX_INPUT_SCHEMA,
     FIX_OUTPUT_EXAMPLE,
@@ -158,8 +159,17 @@ def test_output_schemas_type_every_field():
     assert FIX_OUTPUT_SCHEMA["properties"]["mode"]["enum"] == ["full", "compact"]
     assert FIX_INPUT_SCHEMA["properties"]["mode"]["enum"] == ["full", "compact"]
     # Schemas are reachable from the extensions themselves, not hollow.
+    # Challenge-only header budget: grade keeps its full typed schema;
+    # fix keeps top-level names/required/type/enum/const (full schema
+    # remains in the manifest, pinned below), and neither meta-schema
+    # repeats the output schema.
     assert grade_extension()["info"]["output"]["schema"] == GRADE_OUTPUT_SCHEMA
-    assert fix_extension()["info"]["output"]["schema"] == FIX_OUTPUT_SCHEMA
+    assert fix_extension()["info"]["output"]["schema"] == FIX_CHALLENGE_OUTPUT_SCHEMA
+    assert FIX_CHALLENGE_OUTPUT_SCHEMA["required"] == FIX_OUTPUT_SCHEMA["required"]
+    assert set(FIX_CHALLENGE_OUTPUT_SCHEMA["properties"]) == set(FIX_OUTPUT_SCHEMA["properties"])
+    for ext in (grade_extension(), fix_extension()):
+        assert ext["schema"]["properties"]["output"]["properties"]["example"] == {"type": "object"}
+        jsonschema.validate(instance=ext["info"], schema=ext["schema"])
     assert grade_extension()["schema"]["properties"]["input"]["properties"]["body"] == GRADE_INPUT_SCHEMA
     assert fix_extension()["schema"]["properties"]["input"]["properties"]["body"] == FIX_INPUT_SCHEMA
 

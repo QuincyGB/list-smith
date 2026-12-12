@@ -497,7 +497,13 @@ def bazaar_extension(input_schema: dict, output_schema: dict,
     the canonical v2 shape: `info` carries the values (example input AND
     a full example output with its typed schema); `schema` is the JSON
     Schema OF THE INFO OBJECT (properties input/output), which is what
-    facilitator-side validators check info against."""
+    facilitator-side validators check info against.
+
+    Challenge-only header budget (2026-12-12): the meta-schema does not
+    repeat the typed output schema. That schema remains in
+    ``info.output.schema``; repeating it made the base64
+    PAYMENT-REQUIRED header unreadable to default aiohttp clients.
+    Manifest/discovery constants are not changed here."""
     return {
         "info": {
             "input": {
@@ -531,7 +537,7 @@ def bazaar_extension(input_schema: dict, output_schema: dict,
                     "type": "object",
                     "properties": {
                         "type": {"type": "string"},
-                        "example": output_schema,
+                        "example": {"type": "object"},
                         "schema": {"type": "object"},
                     },
                     "required": ["type"],
@@ -566,30 +572,41 @@ def fleet_pass_extension(price_units: int, price_display: str) -> dict:
     extensions map is the protocol's extensibility point) rather
     than in resource.description, which CDP caps at 500 chars.
     """
-    calls_5 = 5_000_000 // price_units if price_units else 0
-    calls_20 = 20_000_000 // price_units if price_units else 0
-    line = (
-        "Fleet Pass: this call is free with a Fleet Pass \u2014 $5 of "
-        "prepaid credit (StallRow POST /v1/fleet-pass, 90-day expiry) "
-        "spends at list price on every per-call route across all five "
-        f"fleet stalls; at this route's {price_display} list price a "
-        f"$5 pass covers {calls_5} calls and a $20 pass covers "
-        f"{calls_20}. Present the pass id in the x-fleet-pass header "
-        "instead of paying per call."
-    )
+    # Challenge-only header budget: keep the pass discoverable and
+    # usable, without the long value/call-count/entitlement prose.
+    # Full terms remain on StallRow's fleet-pass and discovery surfaces.
+    # price_units/price_display stay in the signature for call-site
+    # compatibility; payment terms themselves are in accepts.
+    _ = (price_units, price_display)
     return {
         "info": {
-            "description": line,
             "product": "Fleet Pass",
             "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
             "pass_price_usd": "5.00",
-            "pass_credit_usd": "5.00",
-            "working_pass_price_usd": "20.00",
-            "expiry_days": 90,
-            "debit": "list price per call, from pass balance",
             "header": "x-fleet-pass",
         }
     }
+
+
+def _challenge_top_level_schema(schema: dict) -> dict:
+    """C3 challenge-only schema: top-level names/required plus each
+    property's type/enum/const only. The full constant remains on the
+    manifest and other discovery surfaces; examples stay full."""
+    return {
+        "type": "object",
+        "required": list(schema.get("required") or []),
+        "properties": {
+            name: {
+                key: value
+                for key, value in prop.items()
+                if key in ("type", "enum", "const")
+            }
+            for name, prop in (schema.get("properties") or {}).items()
+        },
+    }
+
+
+FIX_CHALLENGE_OUTPUT_SCHEMA = _challenge_top_level_schema(FIX_OUTPUT_SCHEMA)
 
 
 def grade_extension() -> dict:
@@ -598,7 +615,7 @@ def grade_extension() -> dict:
 
 
 def fix_extension() -> dict:
-    return bazaar_extension(FIX_INPUT_SCHEMA, FIX_OUTPUT_SCHEMA,
+    return bazaar_extension(FIX_INPUT_SCHEMA, FIX_CHALLENGE_OUTPUT_SCHEMA,
                             FIX_COMPACT_INPUT_EXAMPLE, FIX_COMPACT_OUTPUT_EXAMPLE)
 
 

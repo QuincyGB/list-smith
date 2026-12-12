@@ -1,9 +1,9 @@
 """Next-20 items 13 + 16 for list-smith.
 
-Item 13: both priced routes' 402 challenges carry the Fleet Pass
-value line in the challenge's `fleet-pass` extension — $5 prepaid
-credit (StallRow POST /v1/fleet-pass, 90-day expiry) spends at list
-price fleet-wide; per-route call math at each route's list price.
+Item 13, trimmed 2026-12-12 for the default-aiohttp header budget:
+both priced routes' 402 challenges carry the compact Fleet Pass
+extension (product/buy/price/header only); full terms remain on
+StallRow's fleet-pass and discovery surfaces.
 Item 16: the app-served agent card declares the a2a-x402 extension
 in capabilities.extensions, like route-verdict's card.
 """
@@ -31,24 +31,27 @@ def _challenge(path, payload):
     return challenge
 
 
-def test_grade_challenge_carries_fleet_pass_math():
+def test_grade_challenge_carries_compact_fleet_pass():
     ch = _challenge("/v1/grade", {"resource_url": "https://x.example/v1/y"})
     info = ch["extensions"]["fleet-pass"]["info"]
-    # grade is $0.03: $5 -> 166 calls, $20 -> 666.
-    assert "166 calls" in info["description"] and "666" in info["description"]
-    assert "90-day" in info["description"] and "x-fleet-pass" in info["description"]
+    assert info == {
+        "product": "Fleet Pass",
+        "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
+        "pass_price_usd": "5.00",
+        "header": "x-fleet-pass",
+    }
     assert ch["accepts"][0]["amount"] == "30000"
     assert len(ch["resource"]["description"]) <= 500
 
 
-def test_fix_challenge_carries_fleet_pass_math():
+def test_fix_challenge_carries_compact_fleet_pass():
     ch = _challenge(
         "/v1/fix",
         {"resource_url": "https://x.example/v1/y", "sample": {"ok": True}},
     )
     info = ch["extensions"]["fleet-pass"]["info"]
-    # fix is $0.10: $5 -> 50 calls, $20 -> 200.
-    assert "50 calls" in info["description"] and "200" in info["description"]
+    assert set(info) == {"product", "buy", "pass_price_usd", "header"}
+    assert info["header"] == "x-fleet-pass"
     assert ch["accepts"][0]["amount"] == "100000"
     assert len(ch["resource"]["description"]) <= 500
 
