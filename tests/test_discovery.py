@@ -196,18 +196,20 @@ def test_examples_are_real_and_validate():
 
 
 def test_compact_example_equals_fresh_compact_run():
-    """The published compact example is not hand-maintained prose: it
-    must equal what the fixer actually returns for the published
-    compact input on the fixture target (timestamps aside)."""
+    """The published compact output example is not hand-maintained prose:
+    it must equal what the fixer actually returns on the fixture target
+    (timestamps aside). The published input example points at a real
+    callable route instead, so inspectors can copy it; the fixture
+    output stays labelled with the fixture URL it was generated from."""
     import asyncio
 
     from app.fixer import run_fix
-    from tests.fixtures import challenge, make_client
+    from tests.fixtures import TARGET_URL, challenge, make_client
 
     inp = FIX_COMPACT_INPUT_EXAMPLE
     result = asyncio.run(
         run_fix(
-            inp["resource_url"],
+            TARGET_URL,
             inp["sample_output"],
             name=inp["name"],
             category=inp["category"],

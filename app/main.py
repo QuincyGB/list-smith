@@ -660,7 +660,7 @@ LANDING_HTML = """<!DOCTYPE html>
 <h1>ListSmith</h1>
 <p class="tag">The listing doctor for the x402 Bazaar. A route is
 discoverable only if its 402 response carries a valid Bazaar discovery
-extension — and most are broken: <strong>87.8% ship a hollow
+extension — and many are broken: <strong>listings ship a hollow
 <code>{"type", "example"}</code> output</strong>, descriptions over 500
 characters make the CDP facilitator reject payments, and a malformed
 extension fails facilitator-side validation in silence. The seller just
@@ -687,7 +687,7 @@ No accounts, no API keys: <em>payment is the authentication.</em></p>
 </table>
 
 <h2>How to call it</h2>
-<pre>curl -X POST https://list-smith-production.up.railway.app/v1/fix \\
+<pre>curl -X POST https://list-smith.verdictrow.com/v1/fix \\
   -H 'content-type: application/json' \\
   -d '{"resource_url":"https://your-service.example.com/v1/route",
        "sample_output":{"your":"real response body"}}'</pre>

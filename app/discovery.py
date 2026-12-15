@@ -249,10 +249,10 @@ FIX_OUTPUT_SCHEMA = {
     },
 }
 
-GRADE_INPUT_EXAMPLE = {"resource_url": "https://target.example.com/v1/thing"}
+GRADE_INPUT_EXAMPLE = {"resource_url": "https://token-verdict.verdictrow.com/v1/verdict"}
 
 FIX_INPUT_EXAMPLE = {
-    "resource_url": "https://target.example.com/v1/thing",
+    "resource_url": "https://token-verdict.verdictrow.com/v1/verdict",
     "sample_output": {"verdict": "OK", "score": 12},
     "name": "Target Thing",
     "category": "data",
@@ -292,13 +292,13 @@ GRADE_OUTPUT_EXAMPLE: dict = {'resource_url': 'https://target.example.com/v1/thi
                     'score': 55,
                     'deductions': [{'name': 'hollow output (example only, no schema)',
                                     'points': 45,
-                                    'detail': 'info.output carries only type/example — the hollow '
-                                              'shape 87.8% of listings ship. No field is typed, so '
+                                    'detail': 'info.output carries only type/example — a hollow '
+                                              'shape with no typed schema. No field is typed, so '
                                               'a buyer cannot validate a response.'}]},
  'defects': [{'name': 'hollow output schema (example only, no typed schema)',
               'severity': 'major',
-              'detail': 'info.output carries only type/example — the hollow shape 87.8% of '
-                        'listings ship. No field is typed, so a buyer cannot validate a '
+              'detail': 'info.output carries only type/example — a hollow shape with no typed '
+                        'schema. No field is typed, so a buyer cannot validate a '
                         'response.'}],
  'score': 88,
  'fix_available': True}
@@ -308,8 +308,8 @@ FIX_OUTPUT_EXAMPLE: dict = {'resource_url': 'https://target.example.com/v1/thing
  'score_before': 88,
  'defects': [{'name': 'hollow output schema (example only, no typed schema)',
               'severity': 'major',
-              'detail': 'info.output carries only type/example — the hollow shape 87.8% of '
-                        'listings ship. No field is typed, so a buyer cannot validate a '
+              'detail': 'info.output carries only type/example — a hollow shape with no typed '
+                        'schema. No field is typed, so a buyer cannot validate a '
                         'response.'}],
  'package': {'inferred_from': 'single_sample',
              'description': 'Target Thing — returns verdict, score. Use when you need structured '
@@ -462,8 +462,8 @@ FIX_COMPACT_OUTPUT_EXAMPLE: dict = {'resource_url': 'https://target.example.com/
  'score_before': 88,
  'defects': [{'name': 'hollow output schema (example only, no typed schema)',
               'severity': 'major',
-              'detail': 'info.output carries only type/example — the hollow shape 87.8% of '
-                        'listings ship. No field is typed, so a buyer cannot validate a '
+              'detail': 'info.output carries only type/example — a hollow shape with no typed '
+                        'schema. No field is typed, so a buyer cannot validate a '
                         'response.'}],
  'package': {'inferred_from': 'single_sample',
              'description': 'Target Thing — returns verdict, score. Use when you need structured '
@@ -581,7 +581,7 @@ def fleet_pass_extension(price_units: int, price_display: str) -> dict:
     return {
         "info": {
             "product": "Fleet Pass",
-            "buy": "POST https://stall-row-production.up.railway.app/v1/fleet-pass",
+            "buy": "POST https://stall-row.verdictrow.com/v1/fleet-pass",
             "pass_price_usd": "5.00",
             "header": "x-fleet-pass",
         }
@@ -735,9 +735,9 @@ MCP_SERVER = {
 # no matter which stall's discovery doc a reader started from.
 QUICKSTART = {
     "title": "Inspector Quickstart Pack",
-    "curl": "https://stall-row-production.up.railway.app/quickstart/curl",
-    "python": "https://stall-row-production.up.railway.app/quickstart/python",
-    "typescript": "https://stall-row-production.up.railway.app/quickstart/typescript",
+    "curl": "https://stall-row.verdictrow.com/quickstart/curl",
+    "python": "https://stall-row.verdictrow.com/quickstart/python",
+    "typescript": "https://stall-row.verdictrow.com/quickstart/typescript",
 }
 
 # The Gradeability Self-Test Report: a free public page publishing this
@@ -865,7 +865,7 @@ def skill_md(settings: Settings, base_url: str) -> str:
     return f"""# {settings.service_name} — listing grades & repairs for x402 services (x402)
 
 Your x402 route is discoverable only if its 402 carries a valid Bazaar
-discovery extension. Most don't: 87.8% of listings ship a hollow
+discovery extension. Many don't: listings ship a hollow
 {{"type", "example"}} output, descriptions over 500 chars break CDP
 payments, and a malformed extension fails facilitator-side validation
 silently — the seller just never gets calls. ListSmith grades that,
@@ -921,12 +921,12 @@ validation gate, either mode.
 - `GET {base_url}/.well-known/a2a-agent-card.json` — A2A agent card (registry-generated dialect twin of /.well-known/agent-card.json: skills mirror the priced routes at their registry prices, free)
 - `GET {base_url}/llms-full.txt` — llms-full.txt, the long-form companion to llms.txt (full route docs with worked request/response examples, pack mechanics, Recheck feed + hash-chain spec, watch/corrections policy; generated from the fleet route registry, free)
 - MCP server (stdio, run it in your own MCP host): https://github.com/QuincyGB/list-smith-mcp — manifest (server.json): https://github.com/QuincyGB/list-smith-mcp/blob/main/server.json — tools wrap the priced routes (/v1/grade, /v1/fix)
-- Inspector Quickstart Pack (curl / Python / TypeScript): https://stall-row-production.up.railway.app/quickstart/curl · https://stall-row-production.up.railway.app/quickstart/python · https://stall-row-production.up.railway.app/quickstart/typescript — one-page integration path: pin Recheck + RouteVerdict, read the feed, register a watch, fund a pack
-- Verdict Row Tools Index: https://stall-row-production.up.railway.app/tools — every stall, every priced route + price, key surfaces (agent card, stability manifest, gradeability report, MCP, SDK status); machine-readable: https://stall-row-production.up.railway.app/tools.json
-- Verdict Row Fleet Status: https://stall-row-production.up.railway.app/status — last-check status for every priced route in the fleet, rendered from the standing checker's own state (snapshot, timestamps on the page; JSON twin: https://stall-row-production.up.railway.app/status.json)
+- Inspector Quickstart Pack (curl / Python / TypeScript): https://stall-row.verdictrow.com/quickstart/curl · https://stall-row.verdictrow.com/quickstart/python · https://stall-row.verdictrow.com/quickstart/typescript — one-page integration path: pin Recheck + RouteVerdict, read the feed, register a watch, fund a pack
+- Verdict Row Tools Index: https://stall-row.verdictrow.com/tools — every stall, every priced route + price, key surfaces (agent card, stability manifest, gradeability report, MCP, SDK status); machine-readable: https://stall-row.verdictrow.com/tools.json
+- Verdict Row Fleet Status: https://stall-row.verdictrow.com/status — last-check status for every priced route in the fleet, rendered from the standing checker's own state (snapshot, timestamps on the page; JSON twin: https://stall-row.verdictrow.com/status.json)
 - Free samples: `GET {base_url}/samples` — one sample response per priced route on this stall (recorded responses and schema-examples, labelled in-band: sample=true, live=false); `GET {base_url}/sample/<route-slug>` for a single route
 - Sandbox twins (free): `GET {base_url}/sandbox` lists a free sandbox twin of every priced route on this stall — POST to {base_url}/sandbox plus the priced route's path (same request schema and validation, no payment leg, deterministic fixture delivery marked sandbox=true, never a real delivery); edge-case scenarios normal / rotated_payto / drifted_schema / flagged_wallet via the X-Sandbox-Scenario header
-- Verdict Row Public Changelog: https://stall-row-production.up.railway.app/changelog.atom — subscribable Atom feed of fleet route / price / stability-manifest changes (JSON twin: https://stall-row-production.up.railway.app/changelog.json)
+- Verdict Row Public Changelog: https://stall-row.verdictrow.com/changelog.atom — subscribable Atom feed of fleet route / price / stability-manifest changes (JSON twin: https://stall-row.verdictrow.com/changelog.json)
 
 ## Honest limits
 
@@ -958,10 +958,10 @@ Paid API: listing grades & repairs for x402 services (Bazaar discovery metadata)
 - GET {base_url}/.well-known/a2a-agent-card.json — A2A agent card (registry-generated dialect twin of /.well-known/agent-card.json: skills mirror the priced routes at their registry prices, free)
 - GET {base_url}/llms-full.txt — llms-full.txt, the long-form companion to llms.txt (full route docs with worked request/response examples, pack mechanics, Recheck feed + hash-chain spec, watch/corrections policy; generated from the fleet route registry, free)
 - MCP server (stdio, run it in your own MCP host): https://github.com/QuincyGB/list-smith-mcp — manifest (server.json): https://github.com/QuincyGB/list-smith-mcp/blob/main/server.json — tools wrap the priced routes (/v1/grade, /v1/fix)
-- Inspector Quickstart Pack (curl / Python / TypeScript): https://stall-row-production.up.railway.app/quickstart/curl · https://stall-row-production.up.railway.app/quickstart/python · https://stall-row-production.up.railway.app/quickstart/typescript — one-page integration path: pin Recheck + RouteVerdict, read the feed, register a watch, fund a pack
-- Verdict Row Tools Index: https://stall-row-production.up.railway.app/tools — every stall, every priced route + price, key surfaces (agent card, stability manifest, gradeability report, MCP, SDK status); machine-readable: https://stall-row-production.up.railway.app/tools.json
-- Verdict Row Fleet Status: https://stall-row-production.up.railway.app/status — last-check status for every priced route in the fleet, rendered from the standing checker's own state (snapshot, timestamps on the page; JSON twin: https://stall-row-production.up.railway.app/status.json)
+- Inspector Quickstart Pack (curl / Python / TypeScript): https://stall-row.verdictrow.com/quickstart/curl · https://stall-row.verdictrow.com/quickstart/python · https://stall-row.verdictrow.com/quickstart/typescript — one-page integration path: pin Recheck + RouteVerdict, read the feed, register a watch, fund a pack
+- Verdict Row Tools Index: https://stall-row.verdictrow.com/tools — every stall, every priced route + price, key surfaces (agent card, stability manifest, gradeability report, MCP, SDK status); machine-readable: https://stall-row.verdictrow.com/tools.json
+- Verdict Row Fleet Status: https://stall-row.verdictrow.com/status — last-check status for every priced route in the fleet, rendered from the standing checker's own state (snapshot, timestamps on the page; JSON twin: https://stall-row.verdictrow.com/status.json)
 - Free samples: `GET {base_url}/samples` — one sample response per priced route on this stall (recorded responses and schema-examples, labelled in-band: sample=true, live=false); `GET {base_url}/sample/<route-slug>` for a single route
 - Sandbox twins (free): `GET {base_url}/sandbox` lists a free sandbox twin of every priced route on this stall — POST to {base_url}/sandbox plus the priced route's path (same request schema and validation, no payment leg, deterministic fixture delivery marked sandbox=true, never a real delivery); edge-case scenarios normal / rotated_payto / drifted_schema / flagged_wallet via the X-Sandbox-Scenario header
-- Verdict Row Public Changelog: https://stall-row-production.up.railway.app/changelog.atom — subscribable Atom feed of fleet route / price / stability-manifest changes (JSON twin: https://stall-row-production.up.railway.app/changelog.json)
+- Verdict Row Public Changelog: https://stall-row.verdictrow.com/changelog.atom — subscribable Atom feed of fleet route / price / stability-manifest changes (JSON twin: https://stall-row.verdictrow.com/changelog.json)
 """

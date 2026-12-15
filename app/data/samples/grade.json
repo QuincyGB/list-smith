@@ -1,7 +1,7 @@
 {
   "defects": [
     {
-      "detail": "info.output carries only type/example \u2014 the hollow shape 87.8% of listings ship. No field is typed, so a buyer cannot validate a response.",
+      "detail": "info.output carries only type/example \u2014 a hollow shape with no typed schema. No field is typed, so a buyer cannot validate a response.",
       "name": "hollow output schema (example only, no typed schema)",
       "severity": "major"
     }
@@ -13,14 +13,14 @@
   "live": false,
   "reachable": true,
   "recorded_at": null,
-  "resource_url": "https://token-verdict-production.up.railway.app/v1/verdict",
+  "resource_url": "https://token-verdict.verdictrow.com/v1/verdict",
   "route": "/v1/grade",
   "sample": true,
   "sample_note": "Shape example built from this route's documented output example (validated against its outputSchema) with real fleet subjects \u2014 not a recorded result. Buy the route for live data.",
   "schema_quality": {
     "deductions": [
       {
-        "detail": "info.output carries only type/example \u2014 the hollow shape 87.8% of listings ship. No field is typed, so a buyer cannot validate a response.",
+        "detail": "info.output carries only type/example \u2014 a hollow shape with no typed schema. No field is typed, so a buyer cannot validate a response.",
         "name": "hollow output (example only, no schema)",
         "points": 45
       }
@@ -37,7 +37,7 @@
     "spec_valid": true
   },
   "source": "schema-example",
-  "target": "https://token-verdict-production.up.railway.app/v1/verdict",
+  "target": "https://token-verdict.verdictrow.com/v1/verdict",
   "terms": {
     "amount_units": "20000",
     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",

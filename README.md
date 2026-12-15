@@ -1,8 +1,7 @@
 # ListSmith — listing grades & repairs for x402 services
 
 **Your x402 route is discoverable only if its 402 response carries a
-valid Bazaar discovery extension — and most are broken.** The Oct 2026
-catalog data: 87.8% of listings ship a hollow `{"type", "example"}`
+valid Bazaar discovery extension — and many are broken.** Listings ship a hollow `{"type", "example"}`
 output with no typed schema, descriptions over 500 characters make the
 CDP facilitator reject payments, and a malformed extension fails
 facilitator-side validation in silence (we know — our own Token
@@ -169,14 +168,14 @@ payTo (`0xb33552AD6a8Db13Da464674C40b90A82f80C79D5`), contact
 patrol@verdictrow.com (Ren, Verdict Row Patrol).
 
 - **Inspector Quickstart Pack** (hosted on StallRow):
-  [curl](https://stall-row-production.up.railway.app/quickstart/curl) ·
-  [Python](https://stall-row-production.up.railway.app/quickstart/python) ·
-  [TypeScript](https://stall-row-production.up.railway.app/quickstart/typescript)
-- **Fleet tools index:** https://stall-row-production.up.railway.app/tools
-  (machine-readable: https://stall-row-production.up.railway.app/tools.json)
+  [curl](https://stall-row.verdictrow.com/quickstart/curl) ·
+  [Python](https://stall-row.verdictrow.com/quickstart/python) ·
+  [TypeScript](https://stall-row.verdictrow.com/quickstart/typescript)
+- **Fleet tools index:** https://stall-row.verdictrow.com/tools
+  (machine-readable: https://stall-row.verdictrow.com/tools.json)
 - **This stall's MCP server:** [list-smith-mcp](https://github.com/QuincyGB/list-smith-mcp) —
   manifest (server.json):
   https://github.com/QuincyGB/list-smith-mcp/blob/main/server.json (stdio)
-- **Discovery bundle (fleet):** https://list-smith-production.up.railway.app/.well-known/verdict-row.json
-- **A2A agent card:** https://list-smith-production.up.railway.app/.well-known/a2a-agent-card.json
-- **Full agent docs:** https://list-smith-production.up.railway.app/llms-full.txt (index: https://list-smith-production.up.railway.app/llms.txt)
+- **Discovery bundle (fleet):** https://list-smith.verdictrow.com/.well-known/verdict-row.json
+- **A2A agent card:** https://list-smith.verdictrow.com/.well-known/a2a-agent-card.json
+- **Full agent docs:** https://list-smith.verdictrow.com/llms-full.txt (index: https://list-smith.verdictrow.com/llms.txt)
