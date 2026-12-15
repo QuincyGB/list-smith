@@ -24,7 +24,7 @@ Output shape: type object; fields: defects (array, required), extension_present 
 Worked request example (fixture):
 ```json
 {
-  "resource_url": "https://target.example.com/v1/thing"
+  "resource_url": "https://token-verdict.verdictrow.com/v1/verdict"
 }
 ```
 
@@ -94,7 +94,7 @@ Worked request example (fixture):
 {
   "category": "data",
   "name": "Target Thing",
-  "resource_url": "https://target.example.com/v1/thing",
+  "resource_url": "https://token-verdict.verdictrow.com/v1/verdict",
   "sample_output": {
     "score": 12,
     "verdict": "OK"
