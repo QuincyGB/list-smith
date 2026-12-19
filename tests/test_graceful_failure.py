@@ -72,4 +72,17 @@ def test_unhandled_failure_is_fleet_shaped_502(client, monkeypatch):
         headers={"x-fleet-internal-secret": "test-secret"},
     )
     assert r.status_code == 502
-    assert r.json() == {"error": "internal failure", "code": "internal_error"}
+    # RFC 9457 extension (deploy-all2 item 10, 2026-12-18): the legacy
+    # {error, code} fields keep their exact values; problem members are
+    # added alongside and the media type becomes problem+json.
+    body = r.json()
+    assert body["error"] == "internal failure"
+    assert body["code"] == "internal_error"
+    assert body["type"] == "https://verdictrow.com/errors/internal_error"
+    assert body["title"] == "Handler error, payment not settled"
+    assert body["status"] == 502
+    assert body["detail"] == "internal failure"
+    assert body["instance"] == "/v1/internal/nudges"
+    assert body["retryable"] is True
+    assert body["settled"] is False
+    assert r.headers["content-type"].startswith("application/problem+json")

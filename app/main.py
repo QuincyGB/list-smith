@@ -45,6 +45,7 @@ from x402.mechanisms.evm.exact.server import ExactEvmScheme
 from x402.server import x402ResourceServer
 
 from .config import load_settings
+from .problems import problem_response_body
 from .discovery import (
     OWNERSHIP_PROOFS,
     agent_card,
@@ -258,9 +259,11 @@ async def _validation_error(request: Request, exc: RequestValidationError):
             parts.append("request body is not valid JSON")
         else:
             parts.append(f"'{field}': {err.get('msg', 'invalid value')}")
+    detail = "; ".join(parts) or "invalid request"
     return JSONResponse(
-        {"error": "; ".join(parts) or "invalid request", "code": "validation_error"},
+        problem_response_body("validation_error", detail, request.url.path, 422),
         status_code=422,
+        media_type="application/problem+json",
     )
 
 
@@ -274,7 +277,11 @@ async def _validation_error(request: Request, exc: RequestValidationError):
 async def _unhandled_error(request: Request, exc: Exception):
     log.exception("unhandled error on %s %s", request.method, request.url.path)
     return JSONResponse(
-        {"error": "internal failure", "code": "internal_error"}, status_code=502
+        problem_response_body(
+            "internal_error", "internal failure", request.url.path, 502
+        ),
+        status_code=502,
+        media_type="application/problem+json",
     )
 
 
@@ -1433,6 +1440,17 @@ async def _x402_browser_cors(request: Request, call_next):
     response.headers["Access-Control-Expose-Headers"] = _X402_CORS_EXPOSE_HEADERS
     response.headers["Vary"] = "Origin"
     return response
+
+# --- rate limit (deploy-all2 item 12, 2026-12-18) ----------------------------
+# Outermost user middleware (added last): a per-client token bucket
+# (app/rate_limit.py) rejects floods with 429 + Retry-After BEFORE the
+# payment middleware spends facilitator calls on them. Generous
+# thresholds (120 burst, 2/s refill) keep inspector sweeps and the
+# fleet's own checker untouched; the 402 challenge itself is never
+# altered — the limiter only adds ratelimit-* headers.
+from .rate_limit import RateLimit  # noqa: E402
+
+app.add_middleware(RateLimit, capacity=120, refill_per_s=2.0)
 
 if __name__ == "__main__":
     main()
