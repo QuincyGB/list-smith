@@ -12,6 +12,10 @@ Data sources are only ones the fleet already legitimately reads:
     StallRow's reads are built on (app/blockscout.py there). Every
     fetch degrades the way that client does: non-200, a Cloudflare
     challenge page, or non-JSON yields "unknown", never a guess.
+    Since 2026-12-25 (fix4), a failed Blockscout address read falls
+    back to the Base public RPC (wallets) and Sourcify (contracts):
+    base.blockscout.com persistently 403s datacenter egress, which
+    had made both grades undeliverable from the hosted stalls.
   * repos — the public GitHub REST API, the same source StallRow's
     repo-vitals reads (no key; the fleet's optional token is not
     required at this call rate).
@@ -38,6 +42,25 @@ BLOCKSCOUT_BASE_URL = os.environ.get(
 GITHUB_API_BASE = os.environ.get(
     "LISTSMITH_GITHUB_API_BASE", "https://api.github.com"
 ).rstrip("/")
+
+# Fallback sources (fix4, 2026-12-25). base.blockscout.com sits
+# behind Cloudflare and persistently 403s datacenter egress (the
+# fleet's Railway hosts and build VM alike — verified live), which
+# made both Blockscout-fed grades undeliverable there. When the
+# Blockscout address read fails (any non-200 except a genuine 404,
+# or a transport failure), the wallet grade falls back to the Base
+# public RPC and the contract grade to Sourcify — both keyless
+# sources the fleet already legitimately reads. Fallback reports
+# carry a "data_source" field saying so, and grade only the signals
+# the fallback actually provides (no token-transfer counts from
+# RPC; counters it cannot see stay unavailable, never invented).
+BASE_RPC_URL = os.environ.get(
+    "LISTSMITH_BASE_RPC_URL", "https://mainnet.base.org"
+).rstrip("/")
+SOURCIFY_BASE_URL = os.environ.get(
+    "LISTSMITH_SOURCIFY_BASE_URL", "https://sourcify.dev/server"
+).rstrip("/")
+BASE_CHAIN_ID = 8453
 
 _UA = {
     "User-Agent": (
@@ -83,6 +106,142 @@ def _require_address(value: str, field: str) -> str:
     if not _ADDRESS_RE.match(value):
         raise ValueError(f"{field} must be a 0x EVM address (40 hex chars)")
     return value
+
+
+# --- fallback source reads (fix4) -------------------------------------------
+
+
+async def _rpc(
+    client: httpx.AsyncClient, method: str, params: list, timeout: float
+):
+    """One Base JSON-RPC call; the result value, or None on any
+    failure (transport, non-200, RPC error, bad shape)."""
+    try:
+        resp = await client.post(
+            BASE_RPC_URL,
+            json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+            headers=_UA,
+            timeout=timeout,
+        )
+    except httpx.HTTPError:
+        return None
+    if resp.status_code != 200:
+        return None
+    try:
+        body = resp.json()
+    except ValueError:
+        return None
+    if not isinstance(body, dict) or "result" not in body:
+        return None
+    return body["result"]
+
+
+def _hex_int(value: object) -> int | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return int(value, 16)
+    except ValueError:
+        return None
+
+
+async def _wallet_via_rpc(
+    client: httpx.AsyncClient, address: str, timeout: float
+) -> dict | None:
+    """grade-wallet from Base RPC reads when Blockscout is
+    unreachable. None = the fallback could not read either, so the
+    caller fails the call as before."""
+    balance = _hex_int(await _rpc(client, "eth_getBalance", [address, "latest"], timeout))
+    code = await _rpc(client, "eth_getCode", [address, "latest"], timeout)
+    if balance is None or not isinstance(code, str):
+        return None
+    is_contract = code not in ("0x", "0x0", "")
+    nonce = _hex_int(
+        await _rpc(client, "eth_getTransactionCount", [address, "latest"], timeout)
+    )
+    if not is_contract and balance == 0 and (nonce or 0) == 0:
+        # No balance, no code, no outgoing transaction ever: nothing
+        # on Base to grade — the same answer Blockscout's 404 gives.
+        report = grade_wallet_report(address, None, None)
+    else:
+        addr_doc = {
+            "coin_balance": str(balance),
+            "is_contract": is_contract,
+        }
+        # The RPC nonce counts OUTGOING transactions only; as a total
+        # transaction count it is a floor, so only a positive nonce is
+        # passed through as the count — a zero nonce leaves the
+        # counters unavailable (minor defect) instead of falsely
+        # claiming the address never transacted.
+        counters = {"transactions_count": nonce} if nonce else {}
+        report = grade_wallet_report(address, addr_doc, counters)
+    report["data_source"] = "base_rpc (Blockscout unreachable)"
+    return report
+
+
+async def _contract_via_sourcify(
+    client: httpx.AsyncClient, address: str, timeout: float
+) -> dict | None:
+    """grade-contract from Sourcify's v2 record (+ Base RPC for the
+    code check) when Blockscout is unreachable. None = neither
+    source could be read, so the caller fails the call as before."""
+    code = await _rpc(client, "eth_getCode", [address, "latest"], timeout)
+    if not isinstance(code, str):
+        return None
+    if code in ("0x", "0x0", ""):
+        report = grade_contract_report(address, {"is_contract": False}, None)
+        report["data_source"] = "base_rpc (Blockscout unreachable)"
+        return report
+    status, doc = await _get_json(
+        client,
+        f"{SOURCIFY_BASE_URL}/v2/contract/{BASE_CHAIN_ID}/{address}"
+        "?fields=compilation,abi,proxyResolution",
+        timeout,
+    )
+    if not isinstance(doc, dict) or "match" not in doc:
+        return None
+    if status not in (200, 404):
+        return None
+    match = doc.get("match")
+    compilation = doc.get("compilation") or {}
+    settings = compilation.get("compilerSettings") or {}
+    optimizer = settings.get("optimizer") or {}
+    proxy = doc.get("proxyResolution") or {}
+    impls = []
+    for impl in proxy.get("implementations") or []:
+        if not isinstance(impl, dict) or not impl.get("address"):
+            continue
+        _, idoc = await _get_json(
+            client,
+            f"{SOURCIFY_BASE_URL}/v2/contract/{BASE_CHAIN_ID}/{impl['address']}",
+            timeout,
+        )
+        impls.append(
+            {
+                "address": impl["address"],
+                "is_verified": bool(isinstance(idoc, dict) and idoc.get("match")),
+            }
+        )
+    contract_doc = {
+        "is_verified": match == "exact_match",
+        "is_partially_verified": match == "partial_match",
+        "compiler_version": compilation.get("compilerVersion"),
+        "optimization_enabled": optimizer.get("enabled"),
+        "source_code": "sourcify-verified" if match else None,
+        "abi": doc.get("abi"),
+        "proxy_type": proxy.get("proxyType") if proxy.get("isProxy") else None,
+        "implementations": impls,
+        "is_changed_bytecode": False,
+        "verified_at": doc.get("verifiedAt"),
+    }
+    addr_doc = {
+        "is_contract": True,
+        "creator_address_hash": None,
+        "creation_transaction_hash": None,
+    }
+    report = grade_contract_report(address, addr_doc, contract_doc)
+    report["data_source"] = "sourcify (Blockscout unreachable)"
+    return report
 
 
 # --- wallet -----------------------------------------------------------------
@@ -216,11 +375,17 @@ async def run_grade_wallet(
         status, addr_doc = await _get_json(
             client, f"{BLOCKSCOUT_BASE_URL}/api/v2/addresses/{address}", timeout
         )
-        if status is None:
-            raise UpstreamError("Blockscout address read failed")
         if status == 404:
             return grade_wallet_report(address, None, None)
         if status != 200:
+            # Blockscout unreachable / refusing (Cloudflare 403 on
+            # datacenter egress is the standing case) — fall back to
+            # Base RPC reads rather than failing the paid call.
+            report = await _wallet_via_rpc(client, address, timeout)
+            if report is not None:
+                return report
+            if status is None:
+                raise UpstreamError("Blockscout address read failed")
             raise UpstreamError(f"Blockscout address read returned HTTP {status}")
         _, counters = await _get_json(
             client,
@@ -365,11 +530,16 @@ async def run_grade_contract(
         status, addr_doc = await _get_json(
             client, f"{BLOCKSCOUT_BASE_URL}/api/v2/addresses/{address}", timeout
         )
-        if status is None:
-            raise UpstreamError("Blockscout address read failed")
         if status == 404:
             return grade_contract_report(address, None, None)
         if status != 200:
+            # Blockscout unreachable / refusing — fall back to
+            # Sourcify + Base RPC rather than failing the paid call.
+            report = await _contract_via_sourcify(client, address, timeout)
+            if report is not None:
+                return report
+            if status is None:
+                raise UpstreamError("Blockscout address read failed")
             raise UpstreamError(f"Blockscout address read returned HTTP {status}")
         if not isinstance(addr_doc, dict) or not addr_doc.get("is_contract"):
             return grade_contract_report(address, addr_doc, None)

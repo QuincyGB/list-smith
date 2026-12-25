@@ -5,10 +5,12 @@ GitHub REST). Pure scoring is tested on fixture documents; the
 paywall terms are tested unpaid; handler behaviour is tested with
 the runners monkeypatched (no network)."""
 
+import asyncio
 import base64
 import json
 from datetime import datetime, timezone
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -144,6 +146,178 @@ def test_contract_grade_unverified_is_critical():
 
 def test_contract_grade_eoa_is_not_a_contract():
     report = gf.grade_contract_report(CONTRACT, {"is_contract": False}, None)
+    assert report["is_contract"] is False
+    assert report["score"] == 10
+
+
+# --- fallback sources (fix4, 2026-12-25) -------------------------------------
+# Blockscout persistently 403s datacenter egress; when its address
+# read fails, grade-wallet must fall back to Base RPC and
+# grade-contract to Sourcify, and still deliver an honest grade.
+
+
+def _mock_client(handler):
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+def _rpc_handler(balances):
+    def handler(request):
+        body = json.loads(request.content)
+        method = body["method"]
+        address = body["params"][0]
+        result = balances[address][method]
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
+
+    return handler
+
+
+def test_wallet_falls_back_to_rpc_when_blockscout_403s():
+    rpc = _rpc_handler(
+        {
+            WALLET: {
+                "eth_getBalance": hex(4200000000000000),
+                "eth_getCode": "0x",
+                "eth_getTransactionCount": hex(137),
+            }
+        }
+    )
+
+    def handler(request):
+        if "blockscout" in str(request.url):
+            return httpx.Response(403, text="Just a moment...")
+        return rpc(request)
+
+    report = asyncio.run(
+        gf.run_grade_wallet(WALLET, client=_mock_client(handler))
+    )
+    assert report["found"] is True
+    assert report["data_source"].startswith("base_rpc")
+    assert report["signals"]["transactions_count"] == 137
+    assert report["signals"]["balance_wei"] == "4200000000000000"
+    assert report["score"] == 100
+
+
+def test_wallet_fallback_dead_address_scores_zero():
+    rpc = _rpc_handler(
+        {
+            WALLET: {
+                "eth_getBalance": "0x0",
+                "eth_getCode": "0x",
+                "eth_getTransactionCount": "0x0",
+            }
+        }
+    )
+
+    def handler(request):
+        if "blockscout" in str(request.url):
+            return httpx.Response(403, text="Just a moment...")
+        return rpc(request)
+
+    report = asyncio.run(
+        gf.run_grade_wallet(WALLET, client=_mock_client(handler))
+    )
+    assert report["found"] is False
+    assert report["score"] == 0
+
+
+def test_wallet_blockscout_404_does_not_fall_back():
+    def handler(request):
+        if "blockscout" in str(request.url):
+            return httpx.Response(404, json={})
+        raise AssertionError("fallback must not run on a genuine 404")
+
+    report = asyncio.run(
+        gf.run_grade_wallet(WALLET, client=_mock_client(handler))
+    )
+    assert report["found"] is False
+    assert "data_source" not in report
+
+
+_SOURCIFY_USDC = {
+    "match": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "verifiedAt": "2024-08-08T13:59:29Z",
+    "compilation": {
+        "compilerVersion": "0.6.12+commit.27d51765",
+        "compilerSettings": {"optimizer": {"enabled": True, "runs": 10000000}},
+    },
+    "abi": [{"type": "function", "name": "transfer"}],
+    "proxyResolution": {
+        "isProxy": True,
+        "proxyType": "ZeppelinOSProxy",
+        "implementations": [
+            {"address": "0x2Ce6311ddAE708829bc0784C967b7d77D19FD779"}
+        ],
+    },
+}
+
+
+def test_contract_falls_back_to_sourcify_when_blockscout_403s():
+    impl = "0x2Ce6311ddAE708829bc0784C967b7d77D19FD779"
+
+    def handler(request):
+        url = str(request.url)
+        if "blockscout" in url:
+            return httpx.Response(403, text="Just a moment...")
+        if "mainnet.base.org" in url:
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "id": 1, "result": "0x60806040"}
+            )
+        if "sourcify" in url and impl in url:
+            return httpx.Response(200, json={"match": "exact_match"})
+        if "sourcify" in url:
+            return httpx.Response(200, json=_SOURCIFY_USDC)
+        raise AssertionError(url)
+
+    report = asyncio.run(
+        gf.run_grade_contract(CONTRACT, client=_mock_client(handler))
+    )
+    assert report["is_contract"] is True
+    assert report["data_source"].startswith("sourcify")
+    assert report["signals"]["is_verified"] is True
+    assert report["signals"]["proxy_type"] == "ZeppelinOSProxy"
+    assert report["score"] == 100
+
+
+def test_contract_fallback_unverified_is_critical():
+    def handler(request):
+        url = str(request.url)
+        if "blockscout" in url:
+            return httpx.Response(403, text="Just a moment...")
+        if "mainnet.base.org" in url:
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "id": 1, "result": "0x60806040"}
+            )
+        if "sourcify" in url:
+            return httpx.Response(
+                404,
+                json={"match": None, "creationMatch": None, "runtimeMatch": None},
+            )
+        raise AssertionError(url)
+
+    report = asyncio.run(
+        gf.run_grade_contract(CONTRACT, client=_mock_client(handler))
+    )
+    names = {d["name"]: d["severity"] for d in report["defects"]}
+    assert names["source not verified"] == "critical"
+    assert report["score"] == 70
+
+
+def test_contract_fallback_eoa_is_not_a_contract():
+    def handler(request):
+        url = str(request.url)
+        if "blockscout" in url:
+            return httpx.Response(403, text="Just a moment...")
+        if "mainnet.base.org" in url:
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "id": 1, "result": "0x"}
+            )
+        raise AssertionError(url)
+
+    report = asyncio.run(
+        gf.run_grade_contract(CONTRACT, client=_mock_client(handler))
+    )
     assert report["is_contract"] is False
     assert report["score"] == 10
 
