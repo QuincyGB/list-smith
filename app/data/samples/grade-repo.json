@@ -1,0 +1,31 @@
+{
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "live": false,
+  "recorded_at": null,
+  "repo": "QuincyGB/list-smith",
+  "route": "/v1/grade-repo",
+  "sample": true,
+  "sample_note": "Shape example built from this route's documented output example (validated against its outputSchema) with real fleet subjects \u2014 not a recorded result. Buy the route for live data.",
+  "score": 100,
+  "signals": {
+    "archived": false,
+    "created_days_ago": 66,
+    "default_branch": "master",
+    "disabled": false,
+    "forks": 1,
+    "full_name": "QuincyGB/list-smith",
+    "has_description": true,
+    "is_fork": false,
+    "last_push_days_ago": 0,
+    "license_spdx": "MIT",
+    "open_issues": 2,
+    "size_kb": 512,
+    "stars": 3,
+    "topics_count": 0,
+    "watchers": 3
+  },
+  "source": "schema-example",
+  "target": "QuincyGB/list-smith"
+}

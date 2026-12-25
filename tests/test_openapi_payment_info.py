@@ -11,6 +11,9 @@ import app.main as main
 
 PAID = {
     "/v1/grade": main.settings.grade_price_usdc,
+    "/v1/grade-wallet": main.settings.grade_price_usdc,
+    "/v1/grade-repo": main.settings.grade_price_usdc,
+    "/v1/grade-contract": main.settings.grade_price_usdc,
     "/v1/fix": main.settings.fix_price_usdc,
 }
 

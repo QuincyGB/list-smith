@@ -51,7 +51,10 @@ from .discovery import (
     agent_card,
     fix_extension,
     fleet_pass_extension,
+    grade_contract_extension,
     grade_extension,
+    grade_repo_extension,
+    grade_wallet_extension,
     llms_txt,
     skill_md,
     x402_manifest,
@@ -61,6 +64,12 @@ from . import samples as samples_svc
 from .openapi_examples import add_payment_info, add_worked_examples
 from . import nudge as nudge_svc
 from .fixer import run_fix
+from .grade_family import (
+    UpstreamError as GradeFamilyUpstreamError,
+    run_grade_contract,
+    run_grade_repo,
+    run_grade_wallet,
+)
 from .grader import run_grade
 from . import loop_offer as loop_offer_svc
 from . import delivery_ledger as delivery_ledger_svc
@@ -127,9 +136,37 @@ FIX_DESCRIPTION = (
     "invisible in the Bazaar. Handler errors unsettled."
 )
 
+GRADE_WALLET_DESCRIPTION = (
+    "Grade one Base wallet's on-chain trust signals from Blockscout: "
+    "transaction and token-transfer counts, balance, contract-vs-"
+    "wallet, itemized defects with severities, and a 0-100 grade in "
+    "the /v1/grade shape. Use this when you want a wallet's history "
+    "scored before trusting it. Handler errors unsettled."
+)
+
+GRADE_REPO_DESCRIPTION = (
+    "Grade one public GitHub repository's health from the GitHub "
+    "API: maintenance recency, license, archived/disabled state, "
+    "adoption signals, itemized defects with severities, and a "
+    "0-100 grade in the /v1/grade shape. Use this when you want a "
+    "repo scored before depending on it. Handler errors unsettled."
+)
+
+GRADE_CONTRACT_DESCRIPTION = (
+    "Grade one Base contract's verification posture from Blockscout: "
+    "source verification (full, partial, or none), published ABI, "
+    "changed-bytecode and unverified-proxy-implementation flags, "
+    "itemized defects with severities, and a 0-100 grade in the "
+    "/v1/grade shape. Use this when you want to know whether a "
+    "contract's code can actually be read. Handler errors unsettled."
+)
+
 # Task-word tags, at most five: CDP was observed keeping only the first five.
 _GRADE_TAGS = ["x402-listing-grade", "discovery-validation", "schema-quality", "bazaar"]
 _FIX_TAGS = ["x402-listing-repair", "schema-fix", "discovery-repair", "bazaar"]
+_GRADE_WALLET_TAGS = ["wallet-grade", "onchain-activity", "counterparty", "base"]
+_GRADE_REPO_TAGS = ["repo-grade", "github", "maintenance", "open-source"]
+_GRADE_CONTRACT_TAGS = ["contract-grade", "verification", "security", "base"]
 
 routes = {
     "POST /v1/grade": RouteConfig(
@@ -148,6 +185,72 @@ routes = {
         tags=_GRADE_TAGS,
         extensions={
             "bazaar": grade_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.grade_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.grade_price_usdc,
+            ),
+        },
+    ),
+    "POST /v1/grade-wallet": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/grade-wallet",
+        accepts=[
+            PaymentOption(
+                scheme="exact",
+                pay_to=settings.pay_to,
+                price=settings.grade_price_usdc,
+                network=settings.network,
+            )
+        ],
+        description=GRADE_WALLET_DESCRIPTION,
+        mime_type="application/json",
+        service_name=settings.display_name,
+        tags=_GRADE_WALLET_TAGS,
+        extensions={
+            "bazaar": grade_wallet_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.grade_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.grade_price_usdc,
+            ),
+        },
+    ),
+    "POST /v1/grade-repo": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/grade-repo",
+        accepts=[
+            PaymentOption(
+                scheme="exact",
+                pay_to=settings.pay_to,
+                price=settings.grade_price_usdc,
+                network=settings.network,
+            )
+        ],
+        description=GRADE_REPO_DESCRIPTION,
+        mime_type="application/json",
+        service_name=settings.display_name,
+        tags=_GRADE_REPO_TAGS,
+        extensions={
+            "bazaar": grade_repo_extension(),
+            "fleet-pass": fleet_pass_extension(
+                int(round(float(settings.grade_price_usdc.lstrip("$")) * 1_000_000)),
+                settings.grade_price_usdc,
+            ),
+        },
+    ),
+    "POST /v1/grade-contract": RouteConfig(
+        resource=f"{settings.canonical_base_url}/v1/grade-contract",
+        accepts=[
+            PaymentOption(
+                scheme="exact",
+                pay_to=settings.pay_to,
+                price=settings.grade_price_usdc,
+                network=settings.network,
+            )
+        ],
+        description=GRADE_CONTRACT_DESCRIPTION,
+        mime_type="application/json",
+        service_name=settings.display_name,
+        tags=_GRADE_CONTRACT_TAGS,
+        extensions={
+            "bazaar": grade_contract_extension(),
             "fleet-pass": fleet_pass_extension(
                 int(round(float(settings.grade_price_usdc.lstrip("$")) * 1_000_000)),
                 settings.grade_price_usdc,
@@ -206,6 +309,9 @@ def _openapi_with_ownership_proofs():
             }
             for path, price in (
                 ("/v1/grade", settings.grade_price_usdc),
+                ("/v1/grade-wallet", settings.grade_price_usdc),
+                ("/v1/grade-repo", settings.grade_price_usdc),
+                ("/v1/grade-contract", settings.grade_price_usdc),
                 ("/v1/fix", settings.fix_price_usdc),
             )
         },
@@ -285,7 +391,13 @@ async def _unhandled_error(request: Request, exc: Exception):
     )
 
 
-_PASS_PATHS = {"/v1/grade", "/v1/fix"}
+_PASS_PATHS = {
+    "/v1/grade",
+    "/v1/grade-wallet",
+    "/v1/grade-repo",
+    "/v1/grade-contract",
+    "/v1/fix",
+}
 
 
 def _price_units(price: str) -> int:
@@ -299,6 +411,9 @@ def _price_units(price: str) -> int:
 # from settings (the values the RouteConfigs above charge).
 PRICE_UNITS = {
     "/v1/grade": _price_units(settings.grade_price_usdc),
+    "/v1/grade-wallet": _price_units(settings.grade_price_usdc),
+    "/v1/grade-repo": _price_units(settings.grade_price_usdc),
+    "/v1/grade-contract": _price_units(settings.grade_price_usdc),
     "/v1/fix": _price_units(settings.fix_price_usdc),
 }
 
@@ -619,6 +734,14 @@ class GradeRequest(BaseModel):
     )
 
 
+class GradeAddressRequest(BaseModel):
+    address: str = Field(description="The Base address to grade, 0x + 40 hex chars")
+
+
+class GradeRepoRequest(BaseModel):
+    repo: str = Field(description="The GitHub repository to grade, as 'owner/name'")
+
+
 class FixRequest(BaseModel):
     resource_url: str = Field(description="Full URL of the x402 resource to repair")
     sample_output: Any = Field(description="One real response body from the endpoint (required)")
@@ -825,6 +948,9 @@ async def quote():
         "service": settings.service_name,
         "endpoints": {
             "/v1/grade": {"price": settings.grade_price_usdc, "purpose": "diagnosis only"},
+            "/v1/grade-wallet": {"price": settings.grade_price_usdc, "purpose": "grade one Base wallet's on-chain signals"},
+            "/v1/grade-repo": {"price": settings.grade_price_usdc, "purpose": "grade one GitHub repo's health"},
+            "/v1/grade-contract": {"price": settings.grade_price_usdc, "purpose": "grade one Base contract's verification posture"},
             "/v1/fix": {"price": settings.fix_price_usdc, "purpose": "repaired discovery package"},
         },
         "asset": "USDC",
@@ -1116,6 +1242,52 @@ async def grade(req: GradeRequest):
     except Exception:  # noqa: BLE001 — never leak tracebacks to callers
         log.exception("grade failed for %s", resource_url)
         return JSONResponse({"error": "grade failed"}, status_code=502)
+
+
+@app.post("/v1/grade-wallet")
+async def grade_wallet(req: GradeAddressRequest):
+    """Paid endpoint — unreachable until the x402 middleware verifies payment."""
+    try:
+        return await run_grade_wallet(
+            req.address, timeout=settings.fetch_timeout_s
+        )
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    except GradeFamilyUpstreamError as e:
+        return JSONResponse({"error": str(e)}, status_code=502)
+    except Exception:  # noqa: BLE001 — never leak tracebacks to callers
+        log.exception("grade-wallet failed for %s", req.address)
+        return JSONResponse({"error": "grade-wallet failed"}, status_code=502)
+
+
+@app.post("/v1/grade-repo")
+async def grade_repo(req: GradeRepoRequest):
+    """Paid endpoint — unreachable until the x402 middleware verifies payment."""
+    try:
+        return await run_grade_repo(req.repo, timeout=settings.fetch_timeout_s)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    except GradeFamilyUpstreamError as e:
+        return JSONResponse({"error": str(e)}, status_code=502)
+    except Exception:  # noqa: BLE001 — never leak tracebacks to callers
+        log.exception("grade-repo failed for %s", req.repo)
+        return JSONResponse({"error": "grade-repo failed"}, status_code=502)
+
+
+@app.post("/v1/grade-contract")
+async def grade_contract(req: GradeAddressRequest):
+    """Paid endpoint — unreachable until the x402 middleware verifies payment."""
+    try:
+        return await run_grade_contract(
+            req.address, timeout=settings.fetch_timeout_s
+        )
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    except GradeFamilyUpstreamError as e:
+        return JSONResponse({"error": str(e)}, status_code=502)
+    except Exception:  # noqa: BLE001 — never leak tracebacks to callers
+        log.exception("grade-contract failed for %s", req.address)
+        return JSONResponse({"error": "grade-contract failed"}, status_code=502)
 
 
 @app.post("/v1/fix")

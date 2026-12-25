@@ -1,0 +1,28 @@
+{
+  "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "is_contract": true,
+  "live": false,
+  "recorded_at": null,
+  "route": "/v1/grade-contract",
+  "sample": true,
+  "sample_note": "Shape example built from this route's documented output example (validated against its outputSchema) with real fleet subjects \u2014 not a recorded result. Buy the route for live data.",
+  "score": 100,
+  "signals": {
+    "compiler_version": "v0.8.20+commit.a1b79de6",
+    "creation_transaction": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "creator_address": "0x176211869cA2b568f2bD466EE94156F06E45C42F",
+    "has_abi": true,
+    "has_source_code": true,
+    "is_changed_bytecode": false,
+    "is_partially_verified": false,
+    "is_verified": true,
+    "optimization_enabled": true,
+    "proxy_type": null,
+    "verified_at": "2023-06-14T00:00:00.000000Z"
+  },
+  "source": "schema-example",
+  "target": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+}

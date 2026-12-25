@@ -35,11 +35,26 @@ def manifest() -> dict:
 def load_sample(slug: str) -> dict:
     return json.loads((DATA / "samples" / f"{slug}.json").read_text())
 
-from app.discovery import FIX_OUTPUT_SCHEMA, GRADE_OUTPUT_SCHEMA
+from app.discovery import (
+    FIX_OUTPUT_SCHEMA,
+    GRADE_CONTRACT_OUTPUT_SCHEMA,
+    GRADE_OUTPUT_SCHEMA,
+    GRADE_REPO_OUTPUT_SCHEMA,
+    GRADE_WALLET_OUTPUT_SCHEMA,
+)
 
-PRICED_ROUTES = {"/v1/grade", "/v1/fix"}
+PRICED_ROUTES = {
+    "/v1/grade",
+    "/v1/grade-wallet",
+    "/v1/grade-repo",
+    "/v1/grade-contract",
+    "/v1/fix",
+}
 SCHEMA_PROPS = {
     "/v1/grade": set(GRADE_OUTPUT_SCHEMA.get("properties") or {}),
+    "/v1/grade-wallet": set(GRADE_WALLET_OUTPUT_SCHEMA.get("properties") or {}),
+    "/v1/grade-repo": set(GRADE_REPO_OUTPUT_SCHEMA.get("properties") or {}),
+    "/v1/grade-contract": set(GRADE_CONTRACT_OUTPUT_SCHEMA.get("properties") or {}),
     "/v1/fix": set(FIX_OUTPUT_SCHEMA.get("properties") or {}),
 }
 RECORDED_EXTRA_OK = {}

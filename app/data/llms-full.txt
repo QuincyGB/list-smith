@@ -9,7 +9,7 @@ Payment terms (fleet-wide): x402, exact scheme, USDC. Fleet payTo: 0xb33552AD6a8
 
 Worked examples in this file are FIXTURE values (the same worked examples this stall's OpenAPI document and free /sample payloads publish): real shapes, not live data. Buy the route for live results.
 
-## Priced routes on this stall (2)
+## Priced routes on this stall (5)
 
 ### POST https://list-smith.verdictrow.com/v1/grade — $0.03
 
@@ -78,6 +78,137 @@ Worked response example (fixture):
 ```
 
 Free sample of this route's response shape: https://list-smith.verdictrow.com/sample/grade (source: schema-example; labelled in-band sample=true, live=false).
+
+### POST https://list-smith.verdictrow.com/v1/grade-wallet — $0.03
+
+Grade one Base wallet's on-chain trust signals from Blockscout: transaction and token-transfer counts, balance, contract-vs-wallet, itemized defects with severities, and a 0-100 grade in the /v1/grade shape. Use this when you want a wallet's history scored before trusting it.
+
+Price: $0.03 (30000 USDC atomic units on Base).
+Accepts: scheme exact, network eip155:8453, amount 30000 units, asset 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0xb33552AD6a8Db13Da464674C40b90A82f80C79D5, maxTimeoutSeconds 300
+Tags: wallet-grade, onchain-activity, counterparty, base
+Input shape: type object; fields: address (string, required)
+Output shape: type object; fields: address (string, required), defects (array, required), found (boolean, required), graded_at (string, required), score (integer, required), signals (any, required)
+
+Worked request example (fixture):
+```json
+{
+  "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+}
+```
+
+Worked response example (fixture):
+```json
+{
+  "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "score": 100,
+  "signals": {
+    "balance_updated_at_block": 22104511,
+    "balance_wei": "4200000000000000",
+    "gas_usage_count": 8123456,
+    "has_token_transfers": true,
+    "has_tokens": true,
+    "is_contract": false,
+    "token_transfers_count": 96,
+    "transactions_count": 137
+  }
+}
+```
+
+Free sample of this route's response shape: https://list-smith.verdictrow.com/sample/grade-wallet (source: schema-example; labelled in-band sample=true, live=false).
+
+### POST https://list-smith.verdictrow.com/v1/grade-repo — $0.03
+
+Grade one public GitHub repository's health from the GitHub API: maintenance recency, license, archived/disabled state, adoption signals, itemized defects with severities, and a 0-100 grade in the /v1/grade shape. Use this when you want a repo scored before depending on it.
+
+Price: $0.03 (30000 USDC atomic units on Base).
+Accepts: scheme exact, network eip155:8453, amount 30000 units, asset 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0xb33552AD6a8Db13Da464674C40b90A82f80C79D5, maxTimeoutSeconds 300
+Tags: repo-grade, github, maintenance, open-source
+Input shape: type object; fields: repo (string, required)
+Output shape: type object; fields: defects (array, required), found (boolean, required), graded_at (string, required), repo (string, required), score (integer, required), signals (any, required)
+
+Worked request example (fixture):
+```json
+{
+  "repo": "QuincyGB/list-smith"
+}
+```
+
+Worked response example (fixture):
+```json
+{
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "repo": "QuincyGB/list-smith",
+  "score": 100,
+  "signals": {
+    "archived": false,
+    "created_days_ago": 66,
+    "default_branch": "master",
+    "disabled": false,
+    "forks": 1,
+    "full_name": "QuincyGB/list-smith",
+    "has_description": true,
+    "is_fork": false,
+    "last_push_days_ago": 0,
+    "license_spdx": "MIT",
+    "open_issues": 2,
+    "size_kb": 512,
+    "stars": 3,
+    "topics_count": 0,
+    "watchers": 3
+  }
+}
+```
+
+Free sample of this route's response shape: https://list-smith.verdictrow.com/sample/grade-repo (source: schema-example; labelled in-band sample=true, live=false).
+
+### POST https://list-smith.verdictrow.com/v1/grade-contract — $0.03
+
+Grade one Base contract's verification posture from Blockscout: source verification (full, partial, or none), published ABI, changed-bytecode and unverified-proxy-implementation flags, itemized defects with severities, and a 0-100 grade in the /v1/grade shape. Use this when you want to know whether a contract's code can actually be read before interacting with it.
+
+Price: $0.03 (30000 USDC atomic units on Base).
+Accepts: scheme exact, network eip155:8453, amount 30000 units, asset 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0xb33552AD6a8Db13Da464674C40b90A82f80C79D5, maxTimeoutSeconds 300
+Tags: contract-grade, verification, security, base
+Input shape: type object; fields: address (string, required)
+Output shape: type object; fields: address (string, required), defects (array, required), found (boolean, required), graded_at (string, required), is_contract (boolean, required), score (integer, required), signals (any, required)
+
+Worked request example (fixture):
+```json
+{
+  "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+}
+```
+
+Worked response example (fixture):
+```json
+{
+  "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "is_contract": true,
+  "score": 100,
+  "signals": {
+    "compiler_version": "v0.8.20+commit.a1b79de6",
+    "creation_transaction": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "creator_address": "0x176211869cA2b568f2bD466EE94156F06E45C42F",
+    "has_abi": true,
+    "has_source_code": true,
+    "is_changed_bytecode": false,
+    "is_partially_verified": false,
+    "is_verified": true,
+    "optimization_enabled": true,
+    "proxy_type": null,
+    "verified_at": "2023-06-14T00:00:00.000000Z"
+  }
+}
+```
+
+Free sample of this route's response shape: https://list-smith.verdictrow.com/sample/grade-contract (source: schema-example; labelled in-band sample=true, live=false).
 
 ### POST https://list-smith.verdictrow.com/v1/fix — $0.10
 

@@ -21,6 +21,9 @@ patterns, same payout wallet.
 | Route | Price | Purpose |
 |---|---|---|
 | `POST /v1/grade` | **$0.03 USDC** | Diagnosis only: what is broken, itemized |
+| `POST /v1/grade-wallet` | **$0.03 USDC** | Grade one Base wallet's on-chain signals (Blockscout) |
+| `POST /v1/grade-repo` | **$0.03 USDC** | Grade one GitHub repo's health (GitHub API) |
+| `POST /v1/grade-contract` | **$0.03 USDC** | Grade one Base contract's verification posture (Blockscout) |
 | `POST /v1/fix` | **$0.10 USDC** | The repaired discovery package |
 | `GET /quote` | free | Prices, asset, network, pay-to wallet |
 | `GET /.well-known/x402` | free | Machine-readable manifest (full schemas) |

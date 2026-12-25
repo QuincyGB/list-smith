@@ -134,7 +134,7 @@ def test_manifest_publishes_inbox_and_route_count_holds(client):
         r for r in body["resources"]
         if r["method"] == "POST" and r.get("price") != "$0.00"
     ]
-    assert len(paid) == 2  # inbound mail is free; the count must not move
+    assert len(paid) == 5  # grade + fix + the 3 grade-family routes (2026-12-25); inbound mail is free and not a resource
     assert not any("nudge" in r["resource"] for r in body["resources"])
     assert "POST /v1/nudge" not in main.routes
 

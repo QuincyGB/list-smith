@@ -34,3 +34,31 @@ def _public_dns(monkeypatch):
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))
         ],
     )
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit_bucket():
+    """Reset the app rate limiter's per-client buckets before every
+    test. The whole suite drives the app through TestClients that
+    share one source address, so the production limiter
+    (app/rate_limit.py, capacity 120 / refill 2/s) otherwise trips
+    partway through a full run — and trips EARLIER every time a
+    priced route is added (the grade family, 2026-12-25, pushed the
+    sandbox-twin tests over). The limiter's own behaviour is covered
+    by tests/test_rate_limit_problems.py, which builds its own
+    RateLimit instances and is unaffected by this reset."""
+    try:
+        import app.main as _main
+        from app.rate_limit import RateLimit
+
+        node = _main.app.middleware_stack
+        seen = set()
+        while node is not None and id(node) not in seen:
+            seen.add(id(node))
+            if isinstance(node, RateLimit):
+                node.buckets.clear()
+                break
+            node = getattr(node, "app", None)
+    except Exception:
+        pass  # stack not built yet (no request made) — nothing to reset
+    yield

@@ -1,0 +1,24 @@
+{
+  "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
+  "defects": [],
+  "found": true,
+  "graded_at": "2026-12-25T00:00:00+00:00",
+  "live": false,
+  "recorded_at": null,
+  "route": "/v1/grade-wallet",
+  "sample": true,
+  "sample_note": "Shape example built from this route's documented output example (validated against its outputSchema) with real fleet subjects \u2014 not a recorded result. Buy the route for live data.",
+  "score": 100,
+  "signals": {
+    "balance_updated_at_block": 22104511,
+    "balance_wei": "4200000000000000",
+    "gas_usage_count": 8123456,
+    "has_token_transfers": true,
+    "has_tokens": true,
+    "is_contract": false,
+    "token_transfers_count": 96,
+    "transactions_count": 137
+  },
+  "source": "schema-example",
+  "target": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+}

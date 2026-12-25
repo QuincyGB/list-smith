@@ -249,6 +249,237 @@ FIX_OUTPUT_SCHEMA = {
     },
 }
 
+# --- grade family (2026-12-25) ------------------------------------------------
+# /v1/grade-wallet, /v1/grade-repo, /v1/grade-contract: /v1/grade's
+# scoring shape (itemized defects + a 0-100 score) pointed at a Base
+# wallet, a GitHub repo, and a Base contract. Data: Blockscout's Base
+# v2 API (wallets/contracts) and the public GitHub REST API (repos) —
+# the sources the fleet already reads. Same $0.03 as /v1/grade.
+
+_ADDRESS_INPUT_SCHEMA = {
+    "type": "object",
+    "required": ["address"],
+    "properties": {
+        "address": {
+            "type": "string",
+            "description": "The Base address to grade, 0x + 40 hex chars",
+        },
+    },
+}
+
+GRADE_WALLET_INPUT_SCHEMA = _ADDRESS_INPUT_SCHEMA
+GRADE_CONTRACT_INPUT_SCHEMA = _ADDRESS_INPUT_SCHEMA
+
+GRADE_REPO_INPUT_SCHEMA = {
+    "type": "object",
+    "required": ["repo"],
+    "properties": {
+        "repo": {
+            "type": "string",
+            "description": "The GitHub repository to grade, as 'owner/name'",
+        },
+    },
+}
+
+_WALLET_SIGNALS = {
+    "type": "object",
+    "required": [
+        "is_contract", "balance_wei", "transactions_count",
+        "token_transfers_count", "gas_usage_count", "has_token_transfers",
+        "has_tokens", "balance_updated_at_block",
+    ],
+    "properties": {
+        "is_contract": {"type": "boolean"},
+        "balance_wei": {"type": ["string", "null"]},
+        "transactions_count": {"type": ["integer", "null"]},
+        "token_transfers_count": {"type": ["integer", "null"]},
+        "gas_usage_count": {"type": ["integer", "null"]},
+        "has_token_transfers": {"type": "boolean"},
+        "has_tokens": {"type": "boolean"},
+        "balance_updated_at_block": {"type": ["integer", "null"]},
+    },
+}
+
+_CONTRACT_SIGNALS = {
+    "type": "object",
+    "required": [
+        "is_verified", "is_partially_verified", "compiler_version",
+        "optimization_enabled", "has_source_code", "has_abi",
+        "proxy_type", "is_changed_bytecode", "verified_at",
+        "creator_address", "creation_transaction",
+    ],
+    "properties": {
+        "is_verified": {"type": "boolean"},
+        "is_partially_verified": {"type": "boolean"},
+        "compiler_version": {"type": ["string", "null"]},
+        "optimization_enabled": {"type": ["boolean", "null"]},
+        "has_source_code": {"type": "boolean"},
+        "has_abi": {"type": "boolean"},
+        "proxy_type": {"type": ["string", "null"]},
+        "is_changed_bytecode": {"type": "boolean"},
+        "verified_at": {"type": ["string", "null"]},
+        "creator_address": {"type": ["string", "null"]},
+        "creation_transaction": {"type": ["string", "null"]},
+    },
+}
+
+_REPO_SIGNALS = {
+    "type": "object",
+    "required": [
+        "full_name", "stars", "forks", "watchers", "open_issues",
+        "created_days_ago", "last_push_days_ago", "archived", "disabled",
+        "is_fork", "license_spdx", "default_branch", "size_kb",
+        "has_description", "topics_count",
+    ],
+    "properties": {
+        "full_name": {"type": ["string", "null"]},
+        "stars": {"type": ["integer", "null"]},
+        "forks": {"type": ["integer", "null"]},
+        "watchers": {"type": ["integer", "null"]},
+        "open_issues": {"type": ["integer", "null"]},
+        "created_days_ago": {"type": ["integer", "null"]},
+        "last_push_days_ago": {"type": ["integer", "null"]},
+        "archived": {"type": "boolean"},
+        "disabled": {"type": "boolean"},
+        "is_fork": {"type": "boolean"},
+        "license_spdx": {"type": ["string", "null"]},
+        "default_branch": {"type": ["string", "null"]},
+        "size_kb": {"type": ["integer", "null"]},
+        "has_description": {"type": "boolean"},
+        "topics_count": {"type": "integer"},
+    },
+}
+
+_FAMILY_SCORE = {
+    "type": "integer", "minimum": 0, "maximum": 100,
+    "description": "0-100 grade from the itemized defects (critical 30, major 12, minor 4 — the /v1/grade weights)",
+}
+
+GRADE_WALLET_OUTPUT_SCHEMA = {
+    "type": "object",
+    "required": ["address", "graded_at", "found", "signals", "defects", "score"],
+    "properties": {
+        "address": {"type": "string"},
+        "graded_at": {"type": "string", "description": "ISO-8601 timestamp of the grade"},
+        "found": {"type": "boolean", "description": "False when Blockscout has no record of the address on Base"},
+        "signals": {"anyOf": [_WALLET_SIGNALS, {"type": "object", "maxProperties": 0}]},
+        "defects": {"type": "array", "items": _DEFECT},
+        "score": _FAMILY_SCORE,
+    },
+}
+
+GRADE_CONTRACT_OUTPUT_SCHEMA = {
+    "type": "object",
+    "required": ["address", "graded_at", "found", "is_contract", "signals", "defects", "score"],
+    "properties": {
+        "address": {"type": "string"},
+        "graded_at": {"type": "string", "description": "ISO-8601 timestamp of the grade"},
+        "found": {"type": "boolean"},
+        "is_contract": {"type": "boolean"},
+        "signals": {"anyOf": [_CONTRACT_SIGNALS, {"type": "object", "maxProperties": 0}]},
+        "defects": {"type": "array", "items": _DEFECT},
+        "score": _FAMILY_SCORE,
+    },
+}
+
+GRADE_REPO_OUTPUT_SCHEMA = {
+    "type": "object",
+    "required": ["repo", "graded_at", "found", "signals", "defects", "score"],
+    "properties": {
+        "repo": {"type": "string"},
+        "graded_at": {"type": "string", "description": "ISO-8601 timestamp of the grade"},
+        "found": {"type": "boolean", "description": "False when the GitHub API has no public repository at this owner/name"},
+        "signals": {"anyOf": [_REPO_SIGNALS, {"type": "object", "maxProperties": 0}]},
+        "defects": {"type": "array", "items": _DEFECT},
+        "score": _FAMILY_SCORE,
+    },
+}
+
+GRADE_WALLET_INPUT_EXAMPLE = {"address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"}
+GRADE_CONTRACT_INPUT_EXAMPLE = {"address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"}
+GRADE_REPO_INPUT_EXAMPLE = {"repo": "QuincyGB/list-smith"}
+
+GRADE_WALLET_OUTPUT_EXAMPLE: dict = {
+    "address": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
+    "graded_at": "2026-12-25T00:00:00+00:00",
+    "found": True,
+    "signals": {
+        "is_contract": False,
+        "balance_wei": "4200000000000000",
+        "transactions_count": 137,
+        "token_transfers_count": 96,
+        "gas_usage_count": 8123456,
+        "has_token_transfers": True,
+        "has_tokens": True,
+        "balance_updated_at_block": 22104511,
+    },
+    "defects": [],
+    "score": 100,
+}
+
+GRADE_CONTRACT_OUTPUT_EXAMPLE: dict = {
+    "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "graded_at": "2026-12-25T00:00:00+00:00",
+    "found": True,
+    "is_contract": True,
+    "signals": {
+        "is_verified": True,
+        "is_partially_verified": False,
+        "compiler_version": "v0.8.20+commit.a1b79de6",
+        "optimization_enabled": True,
+        "has_source_code": True,
+        "has_abi": True,
+        "proxy_type": None,
+        "is_changed_bytecode": False,
+        "verified_at": "2023-06-14T00:00:00.000000Z",
+        "creator_address": "0x176211869cA2b568f2bD466EE94156F06E45C42F",
+        "creation_transaction": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    },
+    "defects": [],
+    "score": 100,
+}
+
+GRADE_REPO_OUTPUT_EXAMPLE: dict = {
+    "repo": "QuincyGB/list-smith",
+    "graded_at": "2026-12-25T00:00:00+00:00",
+    "found": True,
+    "signals": {
+        "full_name": "QuincyGB/list-smith",
+        "stars": 3,
+        "forks": 1,
+        "watchers": 3,
+        "open_issues": 2,
+        "created_days_ago": 66,
+        "last_push_days_ago": 0,
+        "archived": False,
+        "disabled": False,
+        "is_fork": False,
+        "license_spdx": "MIT",
+        "default_branch": "master",
+        "size_kb": 512,
+        "has_description": True,
+        "topics_count": 0,
+    },
+    "defects": [],
+    "score": 100,
+}
+
+
+def grade_wallet_extension() -> dict:
+    return bazaar_extension(GRADE_WALLET_INPUT_SCHEMA, GRADE_WALLET_OUTPUT_SCHEMA,
+                             GRADE_WALLET_INPUT_EXAMPLE, GRADE_WALLET_OUTPUT_EXAMPLE)
+
+
+def grade_contract_extension() -> dict:
+    return bazaar_extension(GRADE_CONTRACT_INPUT_SCHEMA, GRADE_CONTRACT_OUTPUT_SCHEMA,
+                             GRADE_CONTRACT_INPUT_EXAMPLE, GRADE_CONTRACT_OUTPUT_EXAMPLE)
+
+
+def grade_repo_extension() -> dict:
+    return bazaar_extension(GRADE_REPO_INPUT_SCHEMA, GRADE_REPO_OUTPUT_SCHEMA,
+                             GRADE_REPO_INPUT_EXAMPLE, GRADE_REPO_OUTPUT_EXAMPLE)
+
+
 GRADE_INPUT_EXAMPLE = {"resource_url": "https://token-verdict.verdictrow.com/v1/verdict"}
 
 FIX_INPUT_EXAMPLE = {
@@ -641,8 +872,9 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
             "Listing grades and repairs for x402 services. /v1/grade "
             f"({settings.grade_price_usdc}) itemizes what is broken in a "
             "route's Bazaar discovery metadata — hollow schemas, failed "
-            "SDK validation, over-500-char descriptions, wrong asset "
-            f"addresses. /v1/fix ({settings.fix_price_usdc}) returns a "
+            "validation, wrong asset addresses. The grade family (same "
+            "price) scores a Base wallet, GitHub repo, or Base contract. "
+            f"/v1/fix ({settings.fix_price_usdc}) returns a "
             "repaired, validator-passed discovery package inferred from "
             "one real sample output. Use this when you operate an x402 "
             "route and need it discoverable, valid, and honestly described."
@@ -687,6 +919,65 @@ def x402_manifest(settings: Settings, base_url: str) -> dict:
                 "accepts": accepts(settings.fix_price_usdc),
                 "inputSchema": {**FIX_INPUT_SCHEMA, "example": FIX_COMPACT_INPUT_EXAMPLE},
                 "outputSchema": {**FIX_OUTPUT_SCHEMA, "example": FIX_COMPACT_OUTPUT_EXAMPLE},
+            },
+            {
+                "resource": f"{base_url}/v1/grade-wallet",
+                "method": "POST",
+                "price": settings.grade_price_usdc,
+                "scheme": "exact",
+                "mimeType": "application/json",
+                "description": (
+                    "Grade one Base wallet's on-chain trust signals from "
+                    "Blockscout: transaction and token-transfer counts, "
+                    "balance, contract-vs-wallet, itemized defects with "
+                    "severities, and a 0-100 grade in the /v1/grade "
+                    "shape. Use this when you want a wallet's history "
+                    "scored before trusting it."
+                ),
+                "tags": ["wallet-grade", "onchain-activity", "counterparty", "base"],
+                "accepts": accepts(settings.grade_price_usdc),
+                "inputSchema": {**GRADE_WALLET_INPUT_SCHEMA, "example": GRADE_WALLET_INPUT_EXAMPLE},
+                "outputSchema": {**GRADE_WALLET_OUTPUT_SCHEMA, "example": GRADE_WALLET_OUTPUT_EXAMPLE},
+            },
+            {
+                "resource": f"{base_url}/v1/grade-repo",
+                "method": "POST",
+                "price": settings.grade_price_usdc,
+                "scheme": "exact",
+                "mimeType": "application/json",
+                "description": (
+                    "Grade one public GitHub repository's health from "
+                    "the GitHub API: maintenance recency, license, "
+                    "archived/disabled state, adoption signals, "
+                    "itemized defects with severities, and a 0-100 "
+                    "grade in the /v1/grade shape. Use this when you "
+                    "want a repo scored before depending on it."
+                ),
+                "tags": ["repo-grade", "github", "maintenance", "open-source"],
+                "accepts": accepts(settings.grade_price_usdc),
+                "inputSchema": {**GRADE_REPO_INPUT_SCHEMA, "example": GRADE_REPO_INPUT_EXAMPLE},
+                "outputSchema": {**GRADE_REPO_OUTPUT_SCHEMA, "example": GRADE_REPO_OUTPUT_EXAMPLE},
+            },
+            {
+                "resource": f"{base_url}/v1/grade-contract",
+                "method": "POST",
+                "price": settings.grade_price_usdc,
+                "scheme": "exact",
+                "mimeType": "application/json",
+                "description": (
+                    "Grade one Base contract's verification posture "
+                    "from Blockscout: source verification (full, "
+                    "partial, or none), published ABI, changed-"
+                    "bytecode and unverified-proxy-implementation "
+                    "flags, itemized defects with severities, and a "
+                    "0-100 grade in the /v1/grade shape. Use this when "
+                    "you want to know whether a contract's code can "
+                    "actually be read before interacting with it."
+                ),
+                "tags": ["contract-grade", "verification", "security", "base"],
+                "accepts": accepts(settings.grade_price_usdc),
+                "inputSchema": {**GRADE_CONTRACT_INPUT_SCHEMA, "example": GRADE_CONTRACT_INPUT_EXAMPLE},
+                "outputSchema": {**GRADE_CONTRACT_OUTPUT_SCHEMA, "example": GRADE_CONTRACT_OUTPUT_EXAMPLE},
             },
             {
                 "resource": f"{base_url}/quote",
@@ -883,6 +1174,21 @@ extension exists, BOTH x402 SDK validator verdicts, the schema-quality
 score, itemized `defects` (name / severity / detail), a 0-100 `score`,
 and `fix_available`. No repaired content — that is the other route.
 
+### The grade family — {settings.grade_price_usdc} USDC each
+
+Same scoring shape as `/v1/grade` (itemized `defects`, 0-100 `score`),
+pointed at the other things a buyer checks:
+
+- `POST {base_url}/v1/grade-wallet` — body `{{"address": "0x…"}}`: one
+  Base wallet's on-chain signals from Blockscout (transaction and
+  token-transfer counts, balance, contract-vs-wallet).
+- `POST {base_url}/v1/grade-repo` — body `{{"repo": "owner/name"}}`:
+  one public GitHub repo's health from the GitHub API (maintenance
+  recency, license, archived state, adoption).
+- `POST {base_url}/v1/grade-contract` — body `{{"address": "0x…"}}`:
+  one Base contract's verification posture from Blockscout (source
+  verification, published ABI, changed-bytecode and proxy flags).
+
 ### `POST {base_url}/v1/fix` — {settings.fix_price_usdc} USDC
 
 Body: `resource_url` (required), `sample_output` (required — one real
@@ -947,6 +1253,9 @@ Paid API: listing grades & repairs for x402 services (Bazaar discovery metadata)
 ## Endpoints
 
 - POST {base_url}/v1/grade — {settings.grade_price_usdc} USDC. Body: {{"resource_url": str, "sample_output"?: any}}
+- POST {base_url}/v1/grade-wallet — {settings.grade_price_usdc} USDC. Body: {{"address": str}} — grade one Base wallet (Blockscout)
+- POST {base_url}/v1/grade-repo — {settings.grade_price_usdc} USDC. Body: {{"repo": "owner/name"}} — grade one GitHub repo
+- POST {base_url}/v1/grade-contract — {settings.grade_price_usdc} USDC. Body: {{"address": str}} — grade one Base contract's verification (Blockscout)
 - POST {base_url}/v1/fix — {settings.fix_price_usdc} USDC. Body: {{"resource_url": str, "sample_output": any, "name"?: str, "category"?: str, "mode"?: "full"|"compact"}} — full (default) returns the complete snippet package; compact returns the repaired fields only (description, extension info, changes)
 - GET {base_url}/quote — free price quote
 - GET {base_url}/health — free liveness check

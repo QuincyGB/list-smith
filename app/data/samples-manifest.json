@@ -20,6 +20,30 @@
       "target": "https://token-verdict.verdictrow.com/v1/verdict",
       "recorded_at": null,
       "pulled_from": "app/discovery.py output example for this route (schema-validated)"
+    },
+    {
+      "route": "/v1/grade-wallet",
+      "slug": "grade-wallet",
+      "source": "schema-example",
+      "target": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
+      "recorded_at": null,
+      "pulled_from": "app/discovery.py output example for this route (schema-validated)"
+    },
+    {
+      "route": "/v1/grade-repo",
+      "slug": "grade-repo",
+      "source": "schema-example",
+      "target": "QuincyGB/list-smith",
+      "recorded_at": null,
+      "pulled_from": "app/discovery.py output example for this route (schema-validated)"
+    },
+    {
+      "route": "/v1/grade-contract",
+      "slug": "grade-contract",
+      "source": "schema-example",
+      "target": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "recorded_at": null,
+      "pulled_from": "app/discovery.py output example for this route (schema-validated)"
     }
   ]
 }
