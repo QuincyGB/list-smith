@@ -1200,6 +1200,22 @@ async def nudge_inbox(request: Request):
     }
 
 
+@app.post("/v1/internal/grade-wallet")
+async def grade_wallet_internal(req: GradeAddressRequest, request: Request):
+    """Fleet-internal unpaid path for StallRow's /v1/morning-digest
+    (2026-12-25): the grade-wallet engine without a second payment.
+    Secret discipline mirrors /v1/internal/grade exactly:
+    FLEET_INTERNAL_SECRET unset = 404, wrong secret = 403. Absent
+    from the x402 routes dict and every discovery surface."""
+    secret = settings.fleet_internal_secret
+    if not secret:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    presented = request.headers.get("x-fleet-internal-secret", "")
+    if not hmac.compare_digest(presented, secret):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    return await grade_wallet(req)
+
+
 @app.post("/v1/internal/nudges")
 async def nudge_inbox_read(
     req: NudgeInboxReadRequest | None = None, request: Request = None
