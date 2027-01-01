@@ -654,6 +654,48 @@ async def x402_middleware(request: Request, call_next):
             )
         except Exception:  # noqa: BLE001 — evidence is additive only
             request.state.paid_input = {}
+    # x402dash parity (2027-01-01): priced routes are POST-only, so a
+    # GET or HEAD from a catalogue checking terms by those methods got
+    # a bare 405 with no PAYMENT-REQUIRED header and the listing was
+    # rejected. Replay the request through the payment middleware as
+    # an unpaid POST — the same code path that mints the challenge for
+    # POST — and answer with that challenge (headers only, with the
+    # GET body's content-length, for HEAD). Funding headers are
+    # stripped from the replay and only a 402 is ever returned from
+    # it, so the shim can never reach a handler, debit a pass, or
+    # deliver for free; anything else falls through to normal handling.
+    # This sits BEFORE the Fleet Pass debit branch on purpose.
+    if request.method in ("GET", "HEAD") and request.url.path in PRICE_UNITS:
+        _scope = request.scope
+        _saved_method = _scope["method"]
+        _saved_headers = _scope.get("headers", [])
+        _scope["method"] = "POST"
+        _scope["headers"] = [
+            (k, v)
+            for (k, v) in _saved_headers
+            if not any(
+                tok in k.lower()
+                for tok in (b"payment", b"pack", b"pass", b"entitlement", b"comeback")
+            )
+        ]
+        try:
+            _challenge = await _payment_middleware(request, call_next)
+        finally:
+            _scope["method"] = _saved_method
+            _scope["headers"] = _saved_headers
+        if _challenge.status_code == 402:
+            _challenge = _mirror_challenge_body(_challenge)
+            _body = getattr(_challenge, "body", None)
+            if _body is None:
+                _body = b"".join(
+                    [_c async for _c in _challenge.body_iterator]
+                )
+            _media = _challenge.headers.get("content-type")
+            if request.method == "HEAD":
+                _head = _rebuild_response(b"", _challenge, _media)
+                _head.headers["content-length"] = str(len(_body))
+                return _head
+            return _rebuild_response(_body, _challenge, _media)
     # A call presenting a Fleet Pass id is paid from the pass ledger
     # in StallRow: debit before the handler, refund on failure.
     from . import fleet_pass as _fleet_pass
